@@ -7,7 +7,7 @@ the **RTL-SDR V4** dongle family (RTL2832U + R828D or R828S, 28.8 MHz TCXO) — 
 FC2580), auto-identified the same way as the V4/V4L: no manual model selection needed.
 
 **Package:** `com.radiosport.ninegradio`  
-**Version:** 1.86
+**Version:** 1.87
 
 ---
 
@@ -67,6 +67,33 @@ source, at the same time).
 voice-decoded via `Dig` (auto-detect — tries all known sync words and reports back whichever
 protocol locks); `DMR`, `D-STAR`, and `YSF` additionally have their own dedicated tabs
 
+**Mode tab drum selector.** The Mode tab picks a demodulator with a rotating **drum** (a cylinder
+of faces, three visible at a time) instead of rows of chips:
+
+- **Swipe or flick** the drum to spin it; it coasts, then a detent clicks the nearest face into the
+  framed slot, and **resting on a mode face selects that mode** — the same as a chip tap used to.
+  **Tap a side face** to step to it, or use **▲ Prev / Next ▼**. The drum wraps round: Analogue
+  (`AM` … `SSTV`), the **EiBi** and **Sat** faces, then Digital (`APRS` … `LRPT`). Each face shows a
+  little schematic of the mode, its default bandwidth, and that protocol's current memory slot; the
+  active mode keeps a lit edge and dot wherever it is on the drum. If the mode changes from elsewhere
+  (memory recall, a controller over Rig Control) the drum turns to it by the short way round.
+- **EiBi and Sat are tab-openers, not demodulators**, so spinning onto their faces does nothing by
+  itself — **tap the framed face** (it reads *TAP TO OPEN* / *TAP TO CLOSE*) to open or close the tab.
+  Picking any mode face closes an open EiBi/Sat tab, as before.
+- **[ Slot # ]** is a key beside the drum, level with the framed slot and joined to it, with the
+  reverse-direction arrow under it. It acts on the active protocol, so it dims while the drum is
+  turning or resting on a face that isn't the active one.
+- **Shutdown** and its timer sit in a matching red-edged power rail directly below the drum
+  (behaviour unchanged: *Now*, or a 0.5–3 hr timer that turns the button into *Cancel*).
+- **Haptics are always on**: a tick for every face that passes the slot and a firmer click when the
+  drum locks (subject to your phone's own touch-feedback setting), mirrored by a visual pawl flick
+  and bump.
+- **Tab switching waits for you to finish.** Resting the drum on a mode selects it immediately, but
+  the protocol tab that mode opens (ADS-B, AIS, DMR, APRS, …) only appears once you've stopped
+  turning the drum for about 2 seconds, so the screen never jumps away mid-selection. Flick on to
+  another mode in that time and the in-between tab is never shown. Mode changes that don't come
+  from your finger on the drum (a controller over Rig Control, memory recall) are not delayed.
+
 Each digital voice tab shows a **Recent Calls** list rather than a raw frame log: consecutive
 frames from the same transmission (same source/destination/talkgroup) are grouped into a single,
 single-line row that updates in place — showing start time, call duration, frame type, IDs,
@@ -103,12 +130,12 @@ Every demodulation mode gets **9 memory slots** to save frequencies and settings
 can jump between favorite stations on the same mode without retyping the frequency or re-doing
 your gain/filter setup each time.
 
-- Tap the **[ Slot # ]** button on the Mode tab to save what you're currently listening to and
+- Tap the **[ Slot # ]** key beside the Mode tab's drum to save what you're currently listening to and
   move to the next slot — frequency, gain, filters, display settings, everything, all saved
   together as one snapshot.
 - Each mode (AM, FM, USB, DMR, etc.) remembers its **own** set of 9 slots and its own **current**
   slot, so switching from FM to USB and back always returns you to where you left off on each.
-- A little arrow button next to **[ Slot # ]** reverses the cycling direction (forward or
+- A little arrow button under **[ Slot # ]** reverses the cycling direction (forward or
   backward through the slots), for quickly stepping back to a slot you just passed.
 - A slot you've never used yet starts out matching Slot 0 (your mode's baseline setup), so it's
   never a jarring blank/wrong-frequency surprise the first time you land on it.
@@ -166,8 +193,8 @@ separately.
 | **RDS** | Program Identification (PI), Program Service name, and RadioText decoded from any WFM broadcast station via vendored `redsea`, shown as a live overlay on the spectrum display |
 
 ### Image Decode Modes — SSTV & LRPT
-Two dedicated demodulation modes, selectable directly from the **Mode** tab's Analogue (`SSTV`)
-and Digital (`LRPT`) protocol chips, each opening its own hidden-until-active Drawer tab with a
+Two dedicated demodulation modes, selectable directly from the **Mode** tab's drum (the Analogue `SSTV`
+and Digital `LRPT` faces), each opening its own hidden-until-active Drawer tab with a
 live-updating image view plus **Save**/**Share** buttons for the decoded picture.
 
 | Mode | Details |
@@ -181,7 +208,7 @@ gain, bandwidth, and every other RF/Display setting are saved and restored indep
 
 The same two decoders are *also* auto-triggered by the [Sat tab](#satellite-tracking-sat-tab)
 whenever it tracks a pass landing in the LRPT band or on the ISS SSTV frequency — selecting the
-`SSTV`/`LRPT` chip from the Mode tab is an independent, always-available path to the identical
+`SSTV`/`LRPT` face on the Mode tab's drum is an independent, always-available path to the identical
 decoder and tab, not a replacement for that satellite-triggered convenience.
 
 ### Satellite Tracking (Sat tab)
@@ -232,7 +259,7 @@ math.
   nothing to enter manually, and moving to a new location is picked up on its own.
 - **Weather-satellite (LRPT) and ISS SSTV passes** automatically pop open a dedicated image-decode
   tab while tracked — see [Image Decode Modes — SSTV & LRPT](#image-decode-modes--sstv--lrpt) for
-  details, including the free-tune `SSTV`/`LRPT` Mode-tab chips that reach the same decoders on
+  details, including the free-tune `SSTV`/`LRPT` Mode-tab drum faces that reach the same decoders on
   any frequency, independent of a live pass.
 
 ### Multilateration (MLAT)
@@ -338,7 +365,10 @@ and a loose mount gives confident-looking but wrong readings that the app can't 
   spots, the smaller the circle. Lines that cross at too shallow an angle to tell apart from parallel
   (noise alone can make nearby spots look like a decent crossing) show `unbounded (low confidence)`:
   the tier reads **Bearing**, no distance is shown, and the map draws the lines only, with no transmitter
-  marker. As a rule of thumb, spots should be at least about two-thirds of the distance to the
+  marker -- the data cannot say whether that point is near the transmitter or tens of km from it, and a
+  marker the operator cannot trust does not help them find it. Move the spots further apart. (The RAY MAP screen has a **Low C** switch, off by default, that also draws that point as a faded, dashed,
+  scored `?` candidate with no circle; leave it off unless you want a rough direction hint, because in
+  simulation about one such point in eight is farther from the transmitter than the operator already was.) As a rule of thumb, spots should be at least about two-thirds of the distance to the
   transmitter apart, and the circle only becomes tight well beyond that. For a transmitter 6 km away,
   spots 3 km apart are still unbounded, 4.5 km apart give a circle of about ±26 km (little better
   than "somewhere out there"), and 6 km apart about ±7.5 km. The circle is deliberately generous
@@ -780,7 +810,7 @@ so don't put anything confidential in them.
   honest "nobody was linked" marking. Messages flood across the mesh (6 hops, de-duplicated) and are not
   end-to-end encrypted.
 - **Limits worth knowing.** A radio serves up to 4 controllers at once; all may issue commands (use the chat
-  to coordinate). A mode a controller picks is applied on the radio exactly as a tap on its own mode chips (an open EiBi/Sat tab closes, the protocol's tab opens, and the screen moves off a protocol tab that has just closed). Memory channels, bookmarks and decoder windows remain local to each device — tuning
+  to coordinate). A mode a controller picks is applied on the radio exactly as choosing it on its own Mode-tab drum (an open EiBi/Sat tab closes, the protocol's tab opens, and the screen moves off a protocol tab that has just closed). Memory channels, bookmarks and decoder windows remain local to each device — tuning
   from them is sent to the radio like any other tune. Decoded protocol data is mirrored (the radio decodes,
   the controller's AIS/ADS-B/ACARS/APRS/RDS/digital-voice tabs show the results — sent in batches, and only
   while the matching mode is selected). The standalone **APRS Monitor** and **ACARS Monitor** screens work
@@ -1009,7 +1039,7 @@ cd 9GRadio
 ./gradlew installDebug
 
 # Build release APK (requires signing config)
-# Output: app/build/outputs/apk/release/9GRadio_v1.85_release.apk
+# Output: app/build/outputs/apk/release/9GRadio_v1.87_release.apk
 ./gradlew assembleRelease
 ```
 
@@ -1134,6 +1164,9 @@ cd 9GRadio
 │       │   │   ├── AcarsActivity.kt         # ACARS message log / channel filtering
 │       │   │   ├── MlatSettingsActivity.kt  # MLAT dashboard, config, self-test, station map
 │       │   │   ├── MlatStationMapView.kt    # MLAT station roster map
+│       │   │   ├── ModeDrumView.kt          # Mode tab's rotating demodulation drum (ported from 9GTenna)
+│       │   │   ├── DrumPhysics.kt           # Pure-Kotlin drum motion model (inertia, detent spring), unit-tested
+│       │   │   ├── DrumSettleGate.kt        # Pure-Kotlin "user finished with the drum" timer that delays tab switching
 │       │   │   ├── AdsbMapView.kt / AisMapView.kt # Map views for aircraft / vessels
 │       │   │   ├── ControlsTabManager.kt    # RF/Display drawer tab controls
 │       │   │   ├── DebugPanelActivity.kt    # Pipeline health monitor
@@ -1327,8 +1360,8 @@ different setting choice here.
   once decoded; no separate activity to open.
 
 ### Image decode modes (SSTV / LRPT)
-- Select **SSTV** or **LRPT** directly from the Mode tab's protocol chips (Analogue row for
-  `SSTV`, Digital row for `LRPT`) — their tabs stay hidden until you do, same as ADS-B/AIS/etc.
+- Select **SSTV** or **LRPT** directly from the Mode tab's drum (the Analogue `SSTV` face and the
+  Digital `LRPT` face) — their tabs stay hidden until you do, same as ADS-B/AIS/etc.
 - Unlike the satellite-triggered decode (below), these modes are **free-tune**: tune to any
   frequency you like and the decoder keeps running the whole time the mode is selected.
 - **SSTV**: works on the ISS SSTV frequency (145.800 MHz FM) or any other SSTV signal — HF
@@ -1340,7 +1373,7 @@ different setting choice here.
 - Both remember their own frequency/gain/bandwidth per memory slot, so you can keep a saved SSTV
   or LRPT frequency alongside your other 9 slots per mode without it disturbing anything else.
 - Tracking a pass from the **Sat tab** on the LRPT band or ISS SSTV frequency opens the same two
-  tabs automatically — the Mode tab chips above are simply a second, always-available way to
+  tabs automatically — the Mode tab drum faces above are simply a second, always-available way to
   reach the identical decoder without needing a live satellite pass.
 
 ### Memory Slots
@@ -1372,7 +1405,7 @@ different setting choice here.
   in the background on its own, so you never have to remember to tap UPDATE.
 
 ### Satellite tracking (Sat tab)
-- Tap the **Sat** chip on the Mode tab's band-preset row to open the Sat tab, then tap **UPDATE**
+- Turn the Mode tab's drum to the **Sat** face and tap it to open the Sat tab, then tap **UPDATE**
   the first time you use it to download the transponder list and orbital elements — after that,
   both refresh themselves automatically in the background.
 - Allow location access when prompted — pass prediction and Doppler correction both need your
