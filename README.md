@@ -7,7 +7,7 @@ the **RTL-SDR V4** dongle family (RTL2832U + R828D or R828S, 28.8 MHz TCXO) — 
 FC2580), auto-identified the same way as the V4/V4L: no manual model selection needed.
 
 **Package:** `com.radiosport.ninegradio`  
-**Version:** 1.88
+**Version:** 1.89
 
 ---
 
@@ -544,6 +544,9 @@ four tabs. DCS-1800 / PCS-1900 are not offered: they lie above the ~1766 MHz lim
 - **Live crosshair**: shows exact frequency + dBFS under a finger while touching the display
 - **Long-press reference marker**: locks a persistent frequency/level marker for comparison
 - Frequency axis with zoom-aware labels; minor grid lines at 5 dB steps
+- **Adjustable spectrum / waterfall split**: the Display tab's **Spec/WF Ratio** slider (20–50 %, default 28 %)
+  sets how much of the shared area the spectrum gets versus the waterfall. The percentage follows your
+  finger and the layout is applied when you let go; the setting is remembered between sessions
 - **Squelch threshold line** with dashed overlay
 - **Demodulated channel bandwidth highlight**, correctly anchored to the dial frequency for USB/LSB
 - **Bookmark markers** pinned on spectrum
@@ -1048,7 +1051,7 @@ cd 9GRadio
 ./gradlew installDebug
 
 # Build release APK (requires signing config)
-# Output: app/build/outputs/apk/release/9GRadio_v1.88_release.apk
+# Output: app/build/outputs/apk/release/9GRadio_v1.89_release.apk
 ./gradlew assembleRelease
 ```
 
