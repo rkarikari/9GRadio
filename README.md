@@ -7,7 +7,7 @@ the **RTL-SDR V4** dongle family (RTL2832U + R828D or R828S, 28.8 MHz TCXO) — 
 FC2580), auto-identified the same way as the V4/V4L: no manual model selection needed.
 
 **Package:** `com.radiosport.ninegradio`  
-**Version:** 1.87
+**Version:** 1.88
 
 ---
 
@@ -573,8 +573,17 @@ four tabs. DCS-1800 / PCS-1900 are not offered: they lie above the ~1766 MHz lim
 ISM/IoT · Shortwave · HF Beacons · Satellite · Paging · APRS
 
 ### Bookmarks
-- Add, label, and colour-code frequency bookmarks
+- Add, label, and colour-code frequency bookmarks, grouped in lists; search and favourites filter
 - Shown as marker lines on spectrum
+- **Slot-aware**: a bookmark remembers the mode, the **memory slot** (0-8) that mode was on, the **squelch level** and the
+  **IF bandwidth** (or Auto). Tuning it parks the mode on that slot (the outgoing slot is saved, a never-used slot is
+  seeded from Slot 0, exactly like the `[ Slot # ]` button), then sets the frequency, then applies the bookmark's
+  squelch and bandwidth so they win over the slot's saved ones. Each of the three is optional ("Keep current slot",
+  blank squelch / bandwidth = leave the radio's); a reserved EiBi / Sat / Monitor slot is never bookmarked.
+- The main screen's star saves the radio as it is now; in the Bookmarks screen, **Use current radio settings** fills the
+  fields from the radio. Works when driving a remote radio too (the slot command goes to the radio).
+- Import / export JSON carries slot, squelch, bandwidth and the list (by name); importing skips bookmarks already
+  present (same frequency, label and mode). Older exports still import (their "not set" squelch/bandwidth stay unset).
 
 ### Frequency Scanner
 - Continuous range scan with configurable step, squelch, dwell time
@@ -1039,7 +1048,7 @@ cd 9GRadio
 ./gradlew installDebug
 
 # Build release APK (requires signing config)
-# Output: app/build/outputs/apk/release/9GRadio_v1.87_release.apk
+# Output: app/build/outputs/apk/release/9GRadio_v1.88_release.apk
 ./gradlew assembleRelease
 ```
 
