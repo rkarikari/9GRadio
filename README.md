@@ -7,7 +7,7 @@ the **RTL-SDR V4** dongle family (RTL2832U + R828D or R828S, 28.8 MHz TCXO) — 
 FC2580), auto-identified the same way as the V4/V4L: no manual model selection needed.
 
 **Package:** `com.radiosport.ninegradio`  
-**Version:** 1.89
+**Version:** 1.90
 
 ---
 
@@ -83,8 +83,10 @@ of faces, three visible at a time) instead of rows of chips:
 - **[ Slot # ]** is a key beside the drum, level with the framed slot and joined to it, with the
   reverse-direction arrow under it. It acts on the active protocol, so it dims while the drum is
   turning or resting on a face that isn't the active one.
-- **Shutdown** and its timer sit in a matching red-edged power rail directly below the drum
-  (behaviour unchanged: *Now*, or a 0.5–3 hr timer that turns the button into *Cancel*).
+- **Shutdown** and its timer sit in a matching red-edged power rail directly below the drum, kept to a single
+  compact row (behaviour unchanged: *Now*, or a 0.5–3 hr timer that turns the button into *Cancel*). There is no
+  text under the button; while a timed shutdown is armed, a short live countdown (e.g. `in 4:32`) shows on the
+  right of the same row, and the status is empty otherwise.
 - **Haptics are always on**: a tick for every face that passes the slot and a firmer click when the
   drum locks (subject to your phone's own touch-feedback setting), mirrored by a visual pawl flick
   and bump.
@@ -577,6 +579,7 @@ ISM/IoT · Shortwave · HF Beacons · Satellite · Paging · APRS
 
 ### Bookmarks
 - Add, label, and colour-code frequency bookmarks, grouped in lists; search and favourites filter
+- **Waterfall ★ button**: tap it to open the Bookmarks screen, long-press it to add a bookmark at the current frequency (the Add Bookmark dialog)
 - Shown as marker lines on spectrum
 - **Slot-aware**: a bookmark remembers the mode, the **memory slot** (0-8) that mode was on, the **squelch level** and the
   **IF bandwidth** (or Auto). Tuning it parks the mode on that slot (the outgoing slot is saved, a never-used slot is
@@ -589,6 +592,7 @@ ISM/IoT · Shortwave · HF Beacons · Satellite · Paging · APRS
   present (same frequency, label and mode). Older exports still import (their "not set" squelch/bandwidth stay unset).
 
 ### Frequency Scanner
+- Opened from the **Scanner** button on the drawer's Settings tab
 - Continuous range scan with configurable step, squelch, dwell time
 - Memory scan (list of specific frequencies)
 - Pause / resume / direction reversal
@@ -1051,7 +1055,7 @@ cd 9GRadio
 ./gradlew installDebug
 
 # Build release APK (requires signing config)
-# Output: app/build/outputs/apk/release/9GRadio_v1.89_release.apk
+# Output: app/build/outputs/apk/release/9GRadio_v1.90_release.apk
 ./gradlew assembleRelease
 ```
 
