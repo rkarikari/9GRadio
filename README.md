@@ -7,7 +7,7 @@ the **RTL-SDR V4** dongle family (RTL2832U + R828D or R828S, 28.8 MHz TCXO) — 
 FC2580), auto-identified the same way as the V4/V4L: no manual model selection needed.
 
 **Package:** `com.radiosport.ninegradio`  
-**Version:** 1.90
+**Version:** 1.92
 
 ---
 
@@ -579,7 +579,16 @@ ISM/IoT · Shortwave · HF Beacons · Satellite · Paging · APRS
 
 ### Bookmarks
 - Add, label, and colour-code frequency bookmarks, grouped in lists; search and favourites filter
-- **Waterfall ★ button**: tap it to open the Bookmarks screen, long-press it to add a bookmark at the current frequency (the Add Bookmark dialog)
+- **Waterfall ★ button**: tap it to open the **quick-access pop-up** - a semi-transparent card floating over the spectrum with your
+  favourite frequencies; long-press the button to add a bookmark at the current frequency (the Add Bookmark dialog)
+  - **Favorites | All** chips (it opens on Favorites, or on All while nothing is starred); the list opens scrolled to the row you are
+    on (or the nearest one) and the row the radio is tuned to is highlighted live
+  - **Tap a row** to tune it (mode, memory slot, frequency, squelch and IF bandwidth, exactly as the Bookmarks screen does); the
+    row's star stars / un-stars it
+  - **Stay open** (remembered) keeps the card up after a tune and lets touches through to the spectrum; otherwise it closes after a
+    tune, on a tap outside it, or on Back
+  - The same pop-up also opens from the small **★ button in the centre of the frequency-step row** (between the ◀ − and + ▶ buttons)
+  - **Add current** saves the live frequency as a favourite; **Manage** opens the full Bookmarks screen (also on the Settings tab)
 - Shown as marker lines on spectrum
 - **Slot-aware**: a bookmark remembers the mode, the **memory slot** (0-8) that mode was on, the **squelch level** and the
   **IF bandwidth** (or Auto). Tuning it parks the mode on that slot (the outgoing slot is saved, a never-used slot is
@@ -1055,7 +1064,7 @@ cd 9GRadio
 ./gradlew installDebug
 
 # Build release APK (requires signing config)
-# Output: app/build/outputs/apk/release/9GRadio_v1.90_release.apk
+# Output: app/build/outputs/apk/release/9GRadio_v1.92_release.apk
 ./gradlew assembleRelease
 ```
 
