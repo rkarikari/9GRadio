@@ -7,7 +7,7 @@ the **RTL-SDR V4** dongle family (RTL2832U + R828D or R828S, 28.8 MHz TCXO) — 
 FC2580), auto-identified the same way as the V4/V4L: no manual model selection needed.
 
 **Package:** `com.radiosport.ninegradio`  
-**Version:** 1.92
+**Version:** 1.93
 
 ---
 
@@ -320,6 +320,14 @@ through each channel one at a time (scan → listen → retune → listen…).
 - The **channel table** shows each channel's last-heard time, peak signal level, and total
   confirmed-activation count, and lets you **lock out** a persistently noisy or birdie-prone
   channel (tap its lock glyph) so it's never flagged active.
+- **Threshold control (collapsed by default)**: the **Thr +18 dB** chip beside Pause/Close shows how far above its
+  own noise floor a channel must stand to count as active. Tap it and a translucent card pops up over the
+  spectrum with a full-width slider (− / + buttons for single steps, long-press = 5 dB) and a live gauge, the
+  same pair the audio squelch has; tap the chip again, the ✕, or Back to collapse it. The slider sets the
+  threshold directly — right = higher = stricter, like the squelch sliders. The gauge's **Margin** row shows the
+  strongest channel's dB over its noise floor, and its **Level** row the same channel in dBFS with its noise floor
+  (grey tick) and the level that clears the threshold. On each: the live value (green once it clears the cyan
+  threshold line, amber while it doesn't), and a white mark for the 3-second average peak.
 - The **Recent Activity** log lists completed calls (time, channel, peak level, duration) once
   they've actually ended — tap any row there, or in the channel table, to tune straight to that
   frequency.
@@ -493,6 +501,33 @@ four tabs. DCS-1800 / PCS-1900 are not offered: they lie above the ~1766 MHz lim
 - **ACARS decoding** (vendored `acarsdec`, GPL-2.0): up to 4 VHF channels demodulated
   simultaneously
 - Squelch gate with per-mode threshold
+- **Carrier + audio squelch qualification** — the **Audio squelch** control on the RF tab, directly under the carrier squelch:
+  an **on/off switch** on its title row (**off by default**; switching it on sets the slider to **28**) and, while it is on, the
+  slider (1–100; − / + buttons for single-step fine adjustment, long-press = steps of 5). While the switch is off the slider,
+  gauge and hint are collapsed. With the carrier squelch raised above its left stop and the audio squelch on, the squelch opens
+  only when there is adequate RF *and* useful recovered audio. (A value saved by an earlier version is kept as it was.)
+  Audio counts as useful when it is loud enough, has voiced / tonal structure (speech, music, keyed tones — not receiver noise of
+  any colour) and is not a click burst or a steady whistle / hum. Dead carriers, noise-only carriers, birdies and crackle stay
+  muted, and squelch-gated recordings skip them.
+  **The slider position is the clarity threshold, in per cent**: position 40 needs audio at least 40 % clear — the same unit the
+  gauge reports — so it is set by reading the gauge, a little *below* the audio's average peak. Level floor, evidence needed and
+  hold time follow the position smoothly (the floor runs from −70 dBFS at 1 to −36 dBFS at 100), through the three named presets:
+  **40 = Relaxed, 50 = Normal (default), 60 = Strict** (the three choices of the old Settings list, which the slider replaces; an
+  earlier choice there carries over). Receiver noise scores up to about 39 % clear, so a threshold at or under that can open on noise
+  alone — the gauge shades that range amber and the hint says so; above it noise cannot open the squelch.
+  **Live gauge** under the slider (shown while the audio test is running): two bars, *Clear* (0–100 %) and *Level* (−80…0 dBFS). Each
+  shows the **live value** (filled bar, green while it clears the threshold, amber while it does not — the best of the last 300 ms),
+  the **average peak** (white mark: the mean of those peaks over the last 3 s) and the **threshold** (cyan line, moves as the slider is
+  dragged), over red (closed) / green (open) zones, with the figures written above. The line above the gauge gives the **headroom** —
+  average peak minus threshold, in points of clarity and in dB — green at +10 points and +6 dB or more, amber when tighter, red when
+  the audio's average is under the threshold. The figures are measured from the audio whatever the threshold, so they stay real for
+  quiet audio too. Opens within about one IQ block of real audio and holds 0.2–1 s across pauses between words. The main screen shows
+  **CARRIER** (amber) while RF is above the threshold but the audio is not useful yet. Like the carrier squelch, each mode and memory
+  slot remembers its own setting; positions saved by earlier versions (when the slider ran 1–100 across only 38–70 % clear) are
+  converted once on first launch so they keep their meaning. Applies to AM, FM/NFM/WFM, SSB and DSB; **not to CW
+  or to filters narrower than about 1 kHz of audio** (noise through a narrow filter is itself tonal and cannot be told from audio),
+  protocol decoders, digital voice or the data modes, which keep the plain carrier squelch. Whispered / unvoiced-only audio has no
+  pitch: use a low setting, or 0. While controlling a remote radio (9G Control) the switch, slider and − / + buttons drive **that radio's** audio squelch and its gauge is live: the radio sends its audio clarity and level readings (about four times a second), and the main screen shows its OPEN / **CARRIER** / CLOSED verdict. A radio running an older 9GRadio (or the Windows server), which cannot share the setting, leaves the control off and disabled with "update the radio's app" in its title row.
 - Configurable audio volume (0–200%), selectable audio sink rate
 
 ### Noise Reduction
@@ -551,7 +586,7 @@ four tabs. DCS-1800 / PCS-1900 are not offered: they lie above the ~1766 MHz lim
   finger and the layout is applied when you let go; the setting is remembered between sessions
 - **Squelch threshold line** with dashed overlay
 - **Demodulated channel bandwidth highlight**, correctly anchored to the dial frequency for USB/LSB
-- **Bookmark markers** pinned on spectrum
+- **Bookmark markers** pinned on spectrum (each can be hidden individually)
 - Double-tap to reset zoom
 
 ### Frequency Display & Input
@@ -589,7 +624,9 @@ ISM/IoT · Shortwave · HF Beacons · Satellite · Paging · APRS
     tune, on a tap outside it, or on Back
   - The same pop-up also opens from the small **★ button in the centre of the frequency-step row** (between the ◀ − and + ▶ buttons)
   - **Add current** saves the live frequency as a favourite; **Manage** opens the full Bookmarks screen (also on the Settings tab)
-- Shown as marker lines on spectrum
+- Shown as marker lines on spectrum. To de-clutter, any bookmark's marker can be switched off: tap the **eye** on its row (in the
+  pop-up or the Bookmarks screen) or untick **Show marker on spectrum** in its Edit dialog. The bookmark stays in every list and
+  in the pop-up and still tunes normally; it just has no line or label on the spectrum. New and existing bookmarks default to shown.
 - **Slot-aware**: a bookmark remembers the mode, the **memory slot** (0-8) that mode was on, the **squelch level** and the
   **IF bandwidth** (or Auto). Tuning it parks the mode on that slot (the outgoing slot is saved, a never-used slot is
   seeded from Slot 0, exactly like the `[ Slot # ]` button), then sets the frequency, then applies the bookmark's
@@ -597,7 +634,7 @@ ISM/IoT · Shortwave · HF Beacons · Satellite · Paging · APRS
   blank squelch / bandwidth = leave the radio's); a reserved EiBi / Sat / Monitor slot is never bookmarked.
 - The main screen's star saves the radio as it is now; in the Bookmarks screen, **Use current radio settings** fills the
   fields from the radio. Works when driving a remote radio too (the slot command goes to the radio).
-- Import / export JSON carries slot, squelch, bandwidth and the list (by name); importing skips bookmarks already
+- Import / export JSON carries slot, squelch, bandwidth, the spectrum-marker on/off and the list (by name); importing skips bookmarks already
   present (same frequency, label and mode). Older exports still import (their "not set" squelch/bandwidth stay unset).
 
 ### Frequency Scanner
@@ -799,7 +836,7 @@ so don't put anything confidential in them.
 | Mode | What this device does |
 |---|---|
 | **Off** | Nothing. Not on the network, no chat. |
-| **Server** | This device holds the radio. Another 9GRadio can find it and — with its access code — **fully control it**: frequency, mode, sample rate, gain/AGC, bias-tee, noise blanker/reducer, IF bandwidth, direct sampling, PPM, squelch, FFT size/decimation, and starting/stopping audio and IQ recording on the radio. It also streams its **spectrum/waterfall, meters, demodulated audio and decoded data** (RDS, AIS, ADS-B, ACARS, APRS, DMR/P25/D-STAR/YSF/NXDN/M17…) to the controller. |
+| **Server** | This device holds the radio. Another 9GRadio can find it and — with its access code — **fully control it**: frequency, mode, sample rate, gain/AGC, bias-tee, noise blanker/reducer, IF bandwidth, direct sampling, PPM, squelch (carrier and audio), FFT size/decimation, and starting/stopping audio and IQ recording on the radio. It also streams its **spectrum/waterfall, meters, demodulated audio and decoded data** (RDS, AIS, ADS-B, ACARS, APRS, DMR/P25/D-STAR/YSF/NXDN/M17…) to the controller. |
 | **Client** | This device controls another 9GRadio. Pick a radio in the list and connect: from then on **every ordinary control in the app drives the remote radio**, the spectrum, waterfall, S-meter, settings and **decoder tables (AIS, ADS-B, DMR, RDS…)** shown are the remote radio's, and its audio plays here. Your own settings are put back when you disconnect. |
 
 - **Finding each other (the mesh).** Radios and controllers form a peer-to-peer mesh ported from
@@ -847,8 +884,8 @@ so don't put anything confidential in them.
   when the radio is on a satellite frequency or in those modes. The **DMR slot buttons** (Auto / 1 / 2 /
   Stereo) set the radio's slot and show the radio's actual one. The **Channel Monitor** runs on the radio (it
   reads the radio's own FFT and retunes its dongle): a controller's band chips, Pause, Close, lockouts and
-  sensitivity slider are commands to it, its Monitor tab opens on the radio's screen, and the radio's channel
-  table, active channel and thresholds are mirrored live — the controller's dial and spectrum follow the radio
+  threshold slider are commands to it, its Monitor tab opens on the radio's screen, and the radio's channel
+  table, active channel, thresholds and the threshold gauge are mirrored live — the controller's dial and spectrum follow the radio
   onto each active channel, and a controller that joins a running monitor is shown it straight away. The frequency scanner still runs on the
   radio or the local receiver only and is not mirrored. The radio side must stay running: keep 9GRadio
   open (its foreground service keeps the receiver alive) on the Server device.
@@ -1064,7 +1101,7 @@ cd 9GRadio
 ./gradlew installDebug
 
 # Build release APK (requires signing config)
-# Output: app/build/outputs/apk/release/9GRadio_v1.92_release.apk
+# Output: app/build/outputs/apk/release/9GRadio_v1.93_release.apk
 ./gradlew assembleRelease
 ```
 
@@ -1457,8 +1494,11 @@ different setting choice here.
   lock glyph in the channel table — locked-out channels are skipped by activity detection but
   stay visible so you can still tap to tune them manually.
 - Watch the **"Adaptive threshold"** readout if a band seems too quiet or too chatty — it's your
-  noise floor plus a fixed margin, so a consistently high threshold usually means a genuinely
+  noise floor plus the margin, so a consistently high threshold usually means a genuinely
   noisy RF environment (try a better antenna/location) rather than a setting to change.
+- To tune the margin itself, open the **Thr** chip and watch the gauge: set the cyan line a little *below* the
+  white average mark of the signals you want to catch, and above the noise. If it keeps opening on nothing, raise
+  it; if it misses weak stations, lower it. It's remembered per band.
 - Tap any row in the channel table or the **Recent Activity** log to jump straight to that
   frequency and keep listening manually, without leaving the Monitor tab running in the
   background.
