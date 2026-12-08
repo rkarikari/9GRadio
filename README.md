@@ -7,7 +7,7 @@ the **RTL-SDR V4** dongle family (RTL2832U + R828D or R828S, 28.8 MHz TCXO) — 
 FC2580), auto-identified the same way as the V4/V4L: no manual model selection needed.
 
 **Package:** `com.radiosport.ninegradio`  
-**Version:** 1.93
+**Version:** 1.94
 
 ---
 
@@ -528,7 +528,22 @@ four tabs. DCS-1800 / PCS-1900 are not offered: they lie above the ~1766 MHz lim
   or to filters narrower than about 1 kHz of audio** (noise through a narrow filter is itself tonal and cannot be told from audio),
   protocol decoders, digital voice or the data modes, which keep the plain carrier squelch. Whispered / unvoiced-only audio has no
   pitch: use a low setting, or 0. While controlling a remote radio (9G Control) the switch, slider and − / + buttons drive **that radio's** audio squelch and its gauge is live: the radio sends its audio clarity and level readings (about four times a second), and the main screen shows its OPEN / **CARRIER** / CLOSED verdict. A radio running an older 9GRadio (or the Windows server), which cannot share the setting, leaves the control off and disabled with "update the radio's app" in its title row.
-- Configurable audio volume (0–200%), selectable audio sink rate
+- **Audio AGC** — the **Audio AGC** switch on the RF tab (right of the carrier squelch, where the volume slider used to be), off by
+  default and saved per mode / memory slot like the other RF-tab switches. It levels what the speaker plays: strong audio is turned
+  down to a clean level (about −9 dBFS peak, up to −24 dB of cut), weak audio is turned up until it is clearly audible (up to +30 dB),
+  so the loudness stays about the same from one station, transmission or mode to the next. It is a peak-tracking AGC that reacts
+  to a louder signal within the block it arrives in (no blast, no clipping), holds for 300 ms before letting go so the gaps between
+  syllables do not pump it, releases over about 0.7 s, and never raises the gain on hiss below about −48 dBFS or during a closed
+  squelch (so pauses are not blown up into noise, and the next transmission is corrected immediately). It sits after the noise
+  reducer and before the output, in the analogue modes (mono and WFM stereo) and in digital voice; the decoders, the audio flow
+  and the external-decoder pipe keep the demodulator's natural levels, and the audio squelch still judges the audio before the AGC.
+  **The gauge shows it working:** with the AGC on, the gauge under the audio squelch slider gains an **AGC** row (the gain it is
+  applying as a bar either side of 0 dB — green = boosting, pink = cutting, amber = at the end of its range — with "+12.3 dB in −41 out −12 dB"),
+  and the **Level** bar gets a pink connector from where the audio arrives to where the AGC delivers it. The gauge is shown while
+  the audio squelch is judging *or* the AGC is on (with the audio squelch off it is the Level bar and the AGC row alone). Controlling a remote
+  radio (9G Control), the switch levels the remote audio played on this device. The volume slider is gone: the output is fixed at
+  full level and the device's own volume keys set the loudness (a level saved by the old slider is ignored)
+- Selectable audio sink rate
 
 ### Noise Reduction
 - **Noise blanker** and **noise reducer** (adaptive noise-floor calibration, re-calibrates on
@@ -623,6 +638,12 @@ ISM/IoT · Shortwave · HF Beacons · Satellite · Paging · APRS
   - **Stay open** (remembered) keeps the card up after a tune and lets touches through to the spectrum; otherwise it closes after a
     tune, on a tap outside it, or on Back
   - The same pop-up also opens from the small **★ button in the centre of the frequency-step row** (between the ◀ − and + ▶ buttons)
+  - **Scan** (shown under the Mode chip) scans / monitors that list -- the favourites all share the radio's mode. It tunes each in
+    turn and, when a channel's squelch opens, stays on it for as long as it stays active (a 1.5 s hang time bridges fades and gaps
+    between overs), then resumes with the next favourite. Each favourite's own squelch decides what counts as a signal on it; the
+    others use the squelch the scan started with, and a channel whose squelch is wide open (-120 dB) is skipped. The scan keeps
+    running with the pop-up closed (the bookmark button turns green and the star under the frequency display flashes bright green; reopen the pop-up and press **Stop**) and stops by itself when
+    you retune by hand, tap a row, or change mode
   - **Add current** saves the live frequency as a favourite; **Manage** opens the full Bookmarks screen (also on the Settings tab)
 - Shown as marker lines on spectrum. To de-clutter, any bookmark's marker can be switched off: tap the **eye** on its row (in the
   pop-up or the Bookmarks screen) or untick **Show marker on spectrum** in its Edit dialog. The bookmark stays in every list and
@@ -1101,7 +1122,7 @@ cd 9GRadio
 ./gradlew installDebug
 
 # Build release APK (requires signing config)
-# Output: app/build/outputs/apk/release/9GRadio_v1.93_release.apk
+# Output: app/build/outputs/apk/release/9GRadio_v1.94_release.apk
 ./gradlew assembleRelease
 ```
 
