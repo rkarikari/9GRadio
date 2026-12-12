@@ -7,7 +7,7 @@ the **RTL-SDR V4** dongle family (RTL2832U + R828D or R828S, 28.8 MHz TCXO) — 
 FC2580), auto-identified the same way as the V4/V4L: no manual model selection needed.
 
 **Package:** `com.radiosport.ninegradio`  
-**Version:** 1.94
+**Version:** 1.95
 
 ---
 
@@ -189,10 +189,44 @@ separately.
 ### Aircraft, Marine & Datalink Tracking
 | Mode | Details |
 |---|---|
-| **ADS-B** | 1090 MHz Mode S decoding via a vendored, unmodified `readsb` — live aircraft list, radar-scope view, and full map view with callsign, altitude, speed, and position |
-| **AIS** | 161.975/162.025 MHz marine VHF (both channels captured in one 300 kHz-wide tune), decoded via vendored AIS-catcher — live vessel map with MMSI, ship name, course, and speed |
+| **ADS-B** | 1090 MHz Mode S decoding via a vendored, unmodified `readsb` — live aircraft table, plus a **MAP** button that opens a pop-up map (with a MAP / RADAR switch for the radar-scope view) showing callsign, altitude, speed, and position; every pop-up map has a **STYLE** button (DARK / NITE / MONO / LITE) that remembers your choice per map |
+| **AIS** | 161.975/162.025 MHz marine VHF (both channels captured in one 300 kHz-wide tune), decoded via vendored AIS-catcher — live vessel table, plus a **MAP** button that opens a pop-up vessel map with MMSI, ship name, course, and speed |
 | **ACARS** | 8 preset VHF channels (129–131 MHz band), up to 4 monitored simultaneously — live message log with registration/flight/label filtering and per-channel stats |
 | **RDS** | Program Identification (PI), Program Service name, and RadioText decoded from any WFM broadcast station via vendored `redsea`, shown as a live overlay on the spectrum display |
+
+The **ADS-B**, **AIS** and **APRS** drawer tabs keep their maps out of the drawer: each tab header has a **MAP** button (the same
+button the FT8 / FT4 tabs have) that opens the map in a pop-up card over the spectrum. The table then gets the whole tab, the pop-up
+stays live while it is open, remembers its pan / zoom between openings, and closes itself when you leave the mode. In the ADS-B pop-up a
+**RADAR / MAP** switch in the header toggles between the OpenStreetMap view and the radar scope.
+
+### Weak-Signal & Morse Decoding — FT8, FT4 and CW
+Two new modes on the Mode tab's Digital drum (**FT8**, **FT4**) and a Morse decoder on the existing **CW** / **CWR**
+modes. Each has its own hidden-until-active drawer tab that follows the same table convention as ACARS / AIS / ADS-B:
+section label, dial/mode line, status + count row, fixed-column header, newest-first rows, tap a row for details.
+
+| Mode | What you get |
+|---|---|
+| **FT8** | 15 s UTC slots. Every message decoded after the slot ends (about a second later): UTC time, SNR (dB in 2500 Hz, WSJT-X convention), DT (s), audio Hz, message text, and — when the message carries a grid square and the receiver position is known — the distance. CQ calls, reports/grids and closing tokens (RR73/73) are colour-coded; the detail dialog adds RF frequency, From/To, grid, distance and bearing. Callsigns sent as hashes are resolved from earlier decodes. |
+| **FT4** | The same on 7.5 s slots. |
+| **CW / CWR** | Real-time Morse decoding with automatic pitch tracking (it finds and follows the tone, preferring the pitch you tuned to), automatic speed estimation (4–75 WPM, relearned when the sender changes) and word/character spacing. One table row per run of text between pauses; the newest row grows live. Tap a row for speed, tone, level and the full text. |
+
+- FT8 and FT4 are received on the ordinary **USB** signal path — the dial frequency is the USB carrier frequency, exactly as in
+  WSJT-X (14.074 MHz FT8, 14.080 MHz FT4, …). Selecting either mode from elsewhere on the dial moves to the nearest standard
+  FT8/FT4 frequency; if the dial is already on one it stays. They bypass the squelch gate (the speaker is still muted by it).
+- **Your device clock must be accurate to about ±1 s** (network time is plenty): slots are aligned to UTC. A stream that starts
+  mid-slot skips the partial slot and decodes from the next boundary.
+- Decoded FT8/FT4/CW data is carried over **Rig Control** like the other decoders, so a controller device shows the same tabs.
+- The decoders are pure Kotlin (no native code). The slot decoder follows the WSJT-X design: a spectrogram sync search over
+  the whole 100–3500 Hz range, a per-candidate down-conversion with fine time/frequency sync, coherent multi-symbol soft
+  decisions, LDPC(174,91) belief propagation with an ordered-statistics (OSD) fallback, CRC-14, and **multi-pass
+  subtract-and-redecode** (each decoded signal is re-synthesised, fitted and removed so the signals it was masking can be
+  found). For FT8/FT4 the demodulator bypasses the SSB AGC and limiter (a slow fixed gain instead) and the passband is
+  3.6 kHz, so strong stations no longer pump the gain under weak ones. SNR is WSJT-X's estimate (tone power against the
+  band-wide noise baseline), so the figures line up with WSJT-X's (about 4 dB rms on the reference recordings). On 60 real FT8
+  recordings with WSJT-X's decode lists it finds 97 % of WSJT-X's messages (plus some WSJT-X missed), with no false decodes
+  on pure noise; synthetic single signals decode down to about −21 dB (FT8, WSJT-X ≈ −21) and −16.5 dB (FT4, WSJT-X ≈ −17.5).
+  FT4 was verified on synthetic signals only. The code tables, CRC and message packing are a port of
+  [kgoba/ft8_lib](https://github.com/kgoba/ft8_lib) (MIT).
 
 ### Image Decode Modes — SSTV & LRPT
 Two dedicated demodulation modes, selectable directly from the **Mode** tab's drum (the Analogue `SSTV`
@@ -500,6 +534,8 @@ four tabs. DCS-1800 / PCS-1900 are not offered: they lie above the ~1766 MHz lim
   transponder decode
 - **ACARS decoding** (vendored `acarsdec`, GPL-2.0): up to 4 VHF channels demodulated
   simultaneously
+- **FT8 / FT4 / CW decoding** (pure Kotlin; FT8/FT4 core ported from `ft8_lib`, MIT): time-slotted weak-signal
+  decoding on a USB signal path and adaptive Morse decoding, each with its own drawer table tab
 - Squelch gate with per-mode threshold
 - **Carrier + audio squelch qualification** — the **Audio squelch** control on the RF tab, directly under the carrier squelch:
   an **on/off switch** on its title row (**off by default**; switching it on sets the slider to **28**) and, while it is on, the
@@ -563,6 +599,12 @@ four tabs. DCS-1800 / PCS-1900 are not offered: they lie above the ~1766 MHz lim
   mode selects on its own.
 
 ### Spectrum & Waterfall Display
+
+**Landscape layout.** Rotate the phone sideways (windows at least 600 dp wide) and the main screen splits in two:
+the frequency readout, step row, spectrum and waterfall fill the **right half**, full height; everything else —
+toolbar, demod/signal status row, the controls drawer and the floating bookmark/chat buttons — sits in the
+**left half**. The drawer is a fixed, always-open pane there (no peek or drag). Rotating back to portrait restores the
+usual bottom-sheet drawer. Rotation never restarts the activity, so decoders, the channel monitor and open pop-ups keep running.
 - Real-time **FFT spectrum** with pinch-zoom, pan, click-to-tune; zoom/pan is mirrored live
   between the spectrum and waterfall views so both always show the same window
 - **Waterfall** (scrolling spectrogram) — 10 color palettes: Rainbow, Heat, Grayscale, Blue-White,
@@ -1122,7 +1164,7 @@ cd 9GRadio
 ./gradlew installDebug
 
 # Build release APK (requires signing config)
-# Output: app/build/outputs/apk/release/9GRadio_v1.94_release.apk
+# Output: app/build/outputs/apk/release/9GRadio_v1.95_release.apk
 ./gradlew assembleRelease
 ```
 
@@ -1250,7 +1292,9 @@ cd 9GRadio
 │       │   │   ├── ModeDrumView.kt          # Mode tab's rotating demodulation drum (ported from 9GTenna)
 │       │   │   ├── DrumPhysics.kt           # Pure-Kotlin drum motion model (inertia, detent spring), unit-tested
 │       │   │   ├── DrumSettleGate.kt        # Pure-Kotlin "user finished with the drum" timer that delays tab switching
-│       │   │   ├── AdsbMapView.kt / AisMapView.kt # Map views for aircraft / vessels
+│       │   │   ├── AdsbMapView.kt / AisMapView.kt / AprsMapView.kt # Map views for aircraft / vessels / APRS stations
+│       │   │   ├── TrackerMapDialog.kt      # Pop-up card that hosts those maps (opened by the MAP button of the ADS-B / AIS / APRS tabs)
+│       │   │   ├── MapStyle.kt              # Map style enum (dark / night / mono / light) + per-map persistence (STYLE button on the FT8 / FT4 / ADS-B / AIS / APRS maps)
 │       │   │   ├── ControlsTabManager.kt    # RF/Display drawer tab controls
 │       │   │   ├── DebugPanelActivity.kt    # Pipeline health monitor
 │       │   │   ├── FrequencyView.kt        # LCD frequency display + scroll tuning
@@ -1592,7 +1636,12 @@ different setting choice here.
 
 ## License
 
-GPLv3 License — see LICENSE file.  
+GPLv3 License — see LICENSE file.
+
+The FT8 / FT4 code tables, CRC and message packing (`FtxTables`, `FtxCodec`, `FtxMessage`) are a Kotlin port of
+[kgoba/ft8_lib](https://github.com/kgoba/ft8_lib), used under its MIT licence:
+Copyright (c) 2018 Kārlis Goba. The full permission notice is in `THIRD_PARTY_ft8_lib_LICENSE.txt`; the test
+recording under `app/src/test/resources/ft8/` is from the same repository.  
 RTL-SDR® is a registered trademark of RTL-SDR Blog Ltd.  
 9GRadio is not affiliated with Realtek Semiconductor or RTL-SDR Blog Ltd.  
 Digital voice decoding uses vendored `mbelib-neo` (GPL-2.0-or-later).  
