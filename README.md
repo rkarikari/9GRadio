@@ -34,7 +34,7 @@ source, at the same time).
 
 | # | Mode | Details |
 |---|---|---|
-| 1 | **Internal decoder** | 9GRadio's own built-in demodulation (AM/FM/NFM/WFM/SSB/CW/RAW IQ/APRS) and digital voice decoding (DMR, D-STAR, YSF, dPMR, NXDN, P25 Phase 1) |
+| 1 | **Internal decoder** | 9GRadio's own built-in demodulation (AM/FM/NFM/WFM/SSB/CW/RAW IQ/APRS, plus the FT8/FT4 weak-signal and Morse (CW) decoders) and digital voice decoding (DMR, D-STAR, YSF, dPMR, NXDN, P25 Phase 1) |
 | 2 | **External decoder** | The same pre-vocoder discriminator audio streamed live over TCP to a desktop tool (DSD-FME, dsd-neo, SDRTrunk, etc.) — runs *simultaneously* with the internal decoder, not instead of it (see [External Decoder Support](#external-decoder-support-simultaneous-decoding)) |
 | 3 | **IQ file** | Raw IQ samples recorded straight to disk — `.iq` (uint8), `.iq.gz` (gzip-compressed), or `.cf32` (float32) — for offline analysis or replay via the File input above |
 | 4 | **WAV file** | Demodulated audio recorded to disk as 16-bit PCM WAV (see [Recording](#recording)) |
@@ -44,6 +44,10 @@ source, at the same time).
 ## Features
 
 ### RF / Hardware Control
+
+<details>
+<summary>Details</summary>
+
 | Feature | Details |
 |---|---|
 | **Frequency range** | 500 kHz – 1766 MHz (full V4/V4L tuner range) |
@@ -58,9 +62,18 @@ source, at the same time).
 | **USB hot-plug** | Auto-detect and auto-launch on dongle insert |
 | **rtl_tcp client** | Connect to a remote `rtl_tcp` / `rtl_tcp_andro` server over the network instead of a local USB dongle (see [rtl_tcp Server Source](#rtl_tcp-server-source) below) |
 
+</details>
+
 ### Demodulation Modes
 `AM` · `FM` · `NFM` · `WFM` · `WFM Stereo` · `USB` · `LSB` · `CW` · `CWR` · `DSB` · `RAW IQ`  
-`APRS` · `SSTV` · `LRPT`
+`APRS` · `SSTV` · `LRPT` · `FT8` · `FT4`
+
+**Weak-signal / Morse decoding** rides these modes: `FT8` and `FT4` (USB signal path, 15 s / 7.5 s UTC slots, decoded
+messages in their own drawer tab) and `CW` / `CWR` (real-time Morse decoder with its own drawer tab) — see
+[Weak-Signal & Morse Decoding](#weak-signal--morse-decoding--ft8-ft4-and-cw).
+
+<details>
+<summary>Details</summary>
 
 **Digital voice** (12.5 kHz NFM channel, shared discriminator pipeline):  
 `DMR` · `D-STAR` · `YSF` · `dPMR` · `NXDN` · `P25 Phase 1` — all fully auto-detected and
@@ -73,7 +86,7 @@ of faces, three visible at a time) instead of rows of chips:
 - **Swipe or flick** the drum to spin it; it coasts, then a detent clicks the nearest face into the
   framed slot, and **resting on a mode face selects that mode** — the same as a chip tap used to.
   **Tap a side face** to step to it, or use **▲ Prev / Next ▼**. The drum wraps round: Analogue
-  (`AM` … `SSTV`), the **EiBi** and **Sat** faces, then Digital (`APRS` … `LRPT`). Each face shows a
+  (`AM` … `SSTV`), the **EiBi** and **Sat** faces, then Digital (`APRS` … `LRPT`, `FT8`, `FT4`). Each face shows a
   little schematic of the mode, its default bandwidth, and that protocol's current memory slot; the
   active mode keeps a lit edge and dot wherever it is on the drum. If the mode changes from elsewhere
   (memory recall, a controller over Rig Control) the drum turns to it by the short way round.
@@ -103,6 +116,8 @@ talker alias, encryption/emergency flags, and total frame count — instead of o
 A new row only appears when a genuinely new call starts (different talker/destination, or the
 same one keying up again after the previous transmission has clearly ended).
 
+</details>
+
 ### External Decoder Support (Simultaneous Decoding)
 9GRadio can act as an RTL-SDR front end for a full desktop decoder — DSD-FME, dsd-neo,
 SDRTrunk, or anything else that connects in over TCP for raw audio — **at the same time as**
@@ -110,6 +125,9 @@ its own built-in decoder, not instead of it. Every discriminator-audio block is 
 built-in `Dig`/DMR/D-STAR/YSF decoder and streamed out to the external TCP client in the same
 pass; nothing about the local decode path is paused, gated, or slowed down by an external
 client being connected (or not).
+
+<details>
+<summary>Details</summary>
 
 - **In Settings → External Decoder**: enable **"Serve Audio to External Decoder"**, then point a
   desktop decoder at this device's IP and the listen port shown (default `7355`, DSD-FME's own
@@ -127,10 +145,15 @@ client being connected (or not).
   is a no-op until something connects, and never blocks or slows the local audio/decode path
   while waiting.
 
+</details>
+
 ### Memory Slots
 Every demodulation mode gets **9 memory slots** to save frequencies and settings into, so you
 can jump between favorite stations on the same mode without retyping the frequency or re-doing
 your gain/filter setup each time.
+
+<details>
+<summary>Details</summary>
 
 - Tap the **[ Slot # ]** key beside the Mode tab's drum to save what you're currently listening to and
   move to the next slot — frequency, gain, filters, display settings, everything, all saved
@@ -145,10 +168,15 @@ your gain/filter setup each time.
   before it switches away, whether you're cycling slots, switching modes, or tuning to an EiBi
   station (see below) — you never need to manually "save" first.
 
+</details>
+
 ### EiBi Shortwave Schedule
 A built-in, searchable schedule of shortwave broadcast stations from around the world (sourced
 from the well-known EiBi frequency list), right inside the app — no need to look anything up
 separately.
+
+<details>
+<summary>Details</summary>
 
 - Open the **EiBi** tab to see the full station table: frequency, station name, language,
   target audience/region, broadcast times (UTC), and transmitter site.
@@ -186,7 +214,13 @@ separately.
     UPDATE. The **UPDATE** button is still there if you want to force a fresh download right
     away.
 
+</details>
+
 ### Aircraft, Marine & Datalink Tracking
+
+<details>
+<summary>Details</summary>
+
 | Mode | Details |
 |---|---|
 | **ADS-B** | 1090 MHz Mode S decoding via a vendored, unmodified `readsb` — live aircraft table, plus a **MAP** button that opens a pop-up map (with a MAP / RADAR switch for the radar-scope view) showing callsign, altitude, speed, and position; every pop-up map has a **STYLE** button (DARK / NITE / MONO / LITE) that remembers your choice per map |
@@ -199,6 +233,8 @@ button the FT8 / FT4 tabs have) that opens the map in a pop-up card over the spe
 stays live while it is open, remembers its pan / zoom between openings, and closes itself when you leave the mode. In the ADS-B pop-up a
 **RADAR / MAP** switch in the header toggles between the OpenStreetMap view and the radar scope.
 
+</details>
+
 ### Weak-Signal & Morse Decoding — FT8, FT4 and CW
 Two new modes on the Mode tab's Digital drum (**FT8**, **FT4**) and a Morse decoder on the existing **CW** / **CWR**
 modes. Each has its own hidden-until-active drawer tab that follows the same table convention as ACARS / AIS / ADS-B:
@@ -210,9 +246,13 @@ section label, dial/mode line, status + count row, fixed-column header, newest-f
 | **FT4** | The same on 7.5 s slots. |
 | **CW / CWR** | Real-time Morse decoding with automatic pitch tracking (it finds and follows the tone, preferring the pitch you tuned to), automatic speed estimation (4–75 WPM, relearned when the sender changes) and word/character spacing. One table row per run of text between pauses; the newest row grows live. Tap a row for speed, tone, level and the full text. |
 
+<details>
+<summary>Details</summary>
+
 - FT8 and FT4 are received on the ordinary **USB** signal path — the dial frequency is the USB carrier frequency, exactly as in
   WSJT-X (14.074 MHz FT8, 14.080 MHz FT4, …). Selecting either mode from elsewhere on the dial moves to the nearest standard
-  FT8/FT4 frequency; if the dial is already on one it stays. They bypass the squelch gate (the speaker is still muted by it).
+  FT8/FT4 frequency; if the dial is already on one it stays. They bypass the squelch gate (the speaker is still muted by it). The default audio passband is 3.6 kHz (adjustable
+  2.4–3.6 kHz on the Width slider) so the whole 100–3500 Hz decode range reaches the decoder.
 - **Your device clock must be accurate to about ±1 s** (network time is plenty): slots are aligned to UTC. A stream that starts
   mid-slot skips the partial slot and decodes from the next boundary.
 - Decoded FT8/FT4/CW data is carried over **Rig Control** like the other decoders, so a controller device shows the same tabs.
@@ -228,6 +268,8 @@ section label, dial/mode line, status + count row, fixed-column header, newest-f
   FT4 was verified on synthetic signals only. The code tables, CRC and message packing are a port of
   [kgoba/ft8_lib](https://github.com/kgoba/ft8_lib) (MIT).
 
+</details>
+
 ### Image Decode Modes — SSTV & LRPT
 Two dedicated demodulation modes, selectable directly from the **Mode** tab's drum (the Analogue `SSTV`
 and Digital `LRPT` faces), each opening its own hidden-until-active Drawer tab with a
@@ -238,6 +280,9 @@ live-updating image view plus **Save**/**Share** buttons for the decoded picture
 | **SSTV** | Slow-Scan TV image decode (Robot 36, PD120, Scottie, Martin, etc. — auto-detected from the sync pulse) off ordinary FM-discriminator audio, same signal path as NFM. Free-tune: works at **any** frequency in the receiver's range, not just the ISS SSTV downlink — usable for the ISS, HF amateur SSTV nets (14.230/7.171 MHz USB, etc.), or any other SSTV source |
 | **LRPT** | Meteor-M2 weather-satellite LRPT image decode (72 kBd QPSK, Viterbi + Reed-Solomon FEC) tapping raw wideband IQ directly, independent of the narrow demod chain. Free-tune: works at **any** frequency, not just the 137–138 MHz weather-satellite band — useful for other LRPT-alike QPSK downlinks, recorded/off-band IQ captures, or manual band-scanning |
 
+<details>
+<summary>Details</summary>
+
 Both modes get the full per-mode treatment every other demodulator gets: their own frequency,
 gain, bandwidth, and every other RF/Display setting are saved and restored independently across
 9 memory slots, exactly like AM/NFM/USB/etc. (see [Memory Slots](#memory-slots)).
@@ -247,10 +292,15 @@ whenever it tracks a pass landing in the LRPT band or on the ISS SSTV frequency 
 `SSTV`/`LRPT` face on the Mode tab's drum is an independent, always-available path to the identical
 decoder and tab, not a replacement for that satellite-triggered convenience.
 
+</details>
+
 ### Satellite Tracking (Sat tab)
 Live pass prediction, one-tap tuning, and continuous real-time Doppler correction for amateur
 radio satellites — turns the phone into a satellite ground station without any manual frequency
 math.
+
+<details>
+<summary>Details</summary>
 
 - **Two independent, live-downloaded feeds**, never hardcoded: transponder frequencies/modes from
   [SatNOGS DB](https://db.satnogs.org) (the Libre Space Foundation's open, crowd-sourced
@@ -298,11 +348,16 @@ math.
   details, including the free-tune `SSTV`/`LRPT` Mode-tab drum faces that reach the same decoders on
   any frequency, independent of a live pass.
 
+</details>
+
 ### Multilateration (MLAT)
 A full multilateration stack for locating transmitters that don't self-report a position —
 turns 2+ networked 9GRadio receivers (or any receiver speaking the same wire protocol) into a
 station network that solves for a transmitter's position from time-difference-of-arrival (TDOA)
 across stations, the same principle real-world ADS-B MLAT networks use.
+
+<details>
+<summary>Details</summary>
 
 - **Protocol-agnostic**: ADS-B, AIS, ACARS, RDS, and digital voice (DMR/D-STAR/YSF/dPMR/
   NXDN) can all be located this way — each protocol's decoded identity (ICAO, MMSI, RDS PI code,
@@ -332,10 +387,15 @@ across stations, the same principle real-world ADS-B MLAT networks use.
   your stations' actual current spacing, alongside what it would be at an ideal reference
   spacing — makes it immediately clear whether your receivers are placed usefully far apart.
 
+</details>
+
 ### Channel Monitor
 Simultaneous, wideband monitoring of an entire channelized band — PMR446, CB (27 MHz),
 FRS/GMRS, MURS, or any other channel-grid band preset — instead of sequentially retuning
 through each channel one at a time (scan → listen → retune → listen…).
+
+<details>
+<summary>Details</summary>
 
 - Open the **Tune tab** and tap one of the **📻 <band>** chips (alongside the regular
   band-preset chips) to open the Monitor tab and start monitoring.
@@ -366,11 +426,16 @@ through each channel one at a time (scan → listen → retune → listen…).
   they've actually ended — tap any row there, or in the channel table, to tune straight to that
   frequency.
 
+</details>
+
 ### Direction Finding (RDF)
 Finds the position of a transmitter that doesn't report its own location — something MLAT alone can't
 do. Point a directional antenna at the signal and sweep around: the app works out which way it is.
 Take readings from a couple of different spots and it marks where the lines cross. RDF and MLAT share
 the same location engine, and the app always shows whichever result is currently best.
+
+<details>
+<summary>Details</summary>
 
 **What you need:** a directional antenna (Yagi, log-periodic, patch, etc.) fixed firmly to your phone
 or tablet so the two always point the same way. An omnidirectional antenna has no direction to find,
@@ -453,6 +518,8 @@ and a loose mount gives confident-looking but wrong readings that the app can't 
   - When an MLAT fix and an RDF fix agree, they're blended into a tighter position; when they
     disagree, the clearly more precise one is used.
 
+</details>
+
 ### PPM Calibration (Kal)
 The **Kal** button on the Settings tab (it replaced the old RDF button — RDF is unchanged and is still
 its own drawer tab) measures your dongle's crystal error against live GSM base stations, tells you how far
@@ -461,6 +528,9 @@ to trust the number, and writes it into **every PPM setting**. The measurement i
 `app/src/main/cpp/kalibrate/` and driven from Kotlin, so it works on the IQ stream the app already has —
 the dongle is never opened twice and nothing external is needed. The statistics, advice, history and charts
 come from the user's standalone **9G kal v0.02**.
+
+<details>
+<summary>Details</summary>
 
 Kal opens as a full-height screen with a band selector (**GSM900**, **EGSM900**, **GSM850**, **GSM-R**) and
 four tabs. DCS-1800 / PCS-1900 are not offered: they lie above the ~1766 MHz limit of RTL-SDR tuners.
@@ -508,7 +578,13 @@ four tabs. DCS-1800 / PCS-1900 are not offered: they lie above the ~1766 MHz lim
 - **Limits**: needs GSM coverage and an antenna that can hear it; the figure is the crystal error
   measured at ~950 MHz. Takes roughly one to two minutes for a smart calibration.
 
+</details>
+
 ### DSP Engine
+
+<details>
+<summary>Details</summary>
+
 - **GNU Radio Android backend** ([gnuradio-android](https://github.com/bastibl/gnuradio-android)) — when the
   toolchain is present, all core DSP primitives are accelerated by **VOLK** (Vectorized Library for Kernels),
   which auto-dispatches to the fastest SIMD implementation (NEON, NEON FP16, SVE) at runtime.
@@ -581,7 +657,13 @@ four tabs. DCS-1800 / PCS-1900 are not offered: they lie above the ~1766 MHz lim
   full level and the device's own volume keys set the loudness (a level saved by the old slider is ignored)
 - Selectable audio sink rate
 
+</details>
+
 ### Noise Reduction
+
+<details>
+<summary>Details</summary>
+
 - **Noise blanker** and **noise reducer** (adaptive noise-floor calibration, re-calibrates on
   mode/bandwidth change)
 - **Noise Reducer profiles** — six gain-shaping profiles tuned for different noise conditions,
@@ -598,6 +680,8 @@ four tabs. DCS-1800 / PCS-1900 are not offered: they lie above the ~1766 MHz lim
   Profile" label** always reflects whichever profile is actually active, including ones Auto
   mode selects on its own.
 
+</details>
+
 ### Spectrum & Waterfall Display
 
 **Landscape layout.** Rotate the phone sideways (windows at least 600 dp wide) and the main screen splits in two:
@@ -605,6 +689,10 @@ the frequency readout, step row, spectrum and waterfall fill the **right half**,
 toolbar, demod/signal status row, the controls drawer and the floating bookmark/chat buttons — sits in the
 **left half**. The drawer is a fixed, always-open pane there (no peek or drag). Rotating back to portrait restores the
 usual bottom-sheet drawer. Rotation never restarts the activity, so decoders, the channel monitor and open pop-ups keep running.
+
+<details>
+<summary>Details</summary>
+
 - Real-time **FFT spectrum** with pinch-zoom, pan, click-to-tune; zoom/pan is mirrored live
   between the spectrum and waterfall views so both always show the same window
 - **Waterfall** (scrolling spectrogram) — 10 color palettes: Rainbow, Heat, Grayscale, Blue-White,
@@ -619,7 +707,7 @@ usual bottom-sheet drawer. Rotation never restarts the activity, so decoders, th
   smooth to watch as ×8, just slower to follow signal changes)
 - **Intelligent per-protocol auto-configuration**: the first time a mode is selected, FFT size
   (2048), frame averaging (×8), and a protocol-appropriate decimation factor are seeded
-  automatically — e.g. CW/CWR ÷64, USB/LSB and NFM ÷32, AM and APRS ÷16, DMR/YSF/D-STAR ÷8,
+  automatically — e.g. CW/CWR ÷64, USB/LSB/FT8/FT4 and NFM ÷32, AM and APRS ÷16, DMR/YSF/D-STAR ÷8,
   WFM left at full bandwidth. Any manual change you make for a mode is remembered per-mode from
   then on and is never overwritten by the auto-defaults again.
 - **8 window functions**: Rectangular, Hann, Hamming, Blackman, Blackman-Harris, Flat Top, Kaiser
@@ -646,30 +734,54 @@ usual bottom-sheet drawer. Rotation never restarts the activity, so decoders, th
 - **Bookmark markers** pinned on spectrum (each can be hidden individually)
 - Double-tap to reset zoom
 
+</details>
+
 ### Frequency Display & Input
+
+<details>
+<summary>Details</summary>
+
 - Large 4-group LCD-style readout (GHz · MHz · kHz · Hz)
 - Tap group to select step size; scroll to tune
 - Up/down step buttons
 - Fling gesture for rapid tuning
 - Mode-aware recommended tuning step
 
+</details>
+
 ### S-Meter
+
+<details>
+<summary>Details</summary>
+
 - Logarithmic segment bar (S1–S9 + S9+10 to S9+60)
 - Peak hold with slow decay
 - Colour-coded zones: green / yellow / red
 - Live dBFS numeric readout
 
+</details>
+
 ### Memory Channels
+
+<details>
+<summary>Details</summary>
+
 - Unlimited channels in named groups
 - Stores: frequency, mode, sample rate, gain, squelch, bias-tee, direct sampling, PPM, notes
 - Swipe-to-delete, tap-to-tune, long-press to edit
 - JSON export / import
+
+</details>
 
 ### Frequency Database (built-in)
 50+ pre-loaded entries across: FM Broadcast · Aviation · Weather · Ham Radio · Marine ·  
 ISM/IoT · Shortwave · HF Beacons · Satellite · Paging · APRS
 
 ### Bookmarks
+
+<details>
+<summary>Details</summary>
+
 - Add, label, and colour-code frequency bookmarks, grouped in lists; search and favourites filter
 - **Waterfall ★ button**: tap it to open the **quick-access pop-up** - a semi-transparent card floating over the spectrum with your
   favourite frequencies; long-press the button to add a bookmark at the current frequency (the Add Bookmark dialog)
@@ -700,13 +812,21 @@ ISM/IoT · Shortwave · HF Beacons · Satellite · Paging · APRS
 - Import / export JSON carries slot, squelch, bandwidth, the spectrum-marker on/off and the list (by name); importing skips bookmarks already
   present (same frequency, label and mode). Older exports still import (their "not set" squelch/bandwidth stay unset).
 
+</details>
+
 ### Frequency Scanner
+
+<details>
+<summary>Details</summary>
+
 - Opened from the **Scanner** button on the drawer's Settings tab
 - Continuous range scan with configurable step, squelch, dwell time
 - Memory scan (list of specific frequencies)
 - Pause / resume / direction reversal
 - Hit log (tap entry to tune)
 - Real-time progress bar and signal readout
+
+</details>
 
 ### Protocol Activities
 - **APRS Activity**: live station list, packet log, map-style position tracking
@@ -719,19 +839,35 @@ time that mode is selected, so switching between e.g. NFM and USB never requires
 display or RF settings from scratch. This includes the PPM correction (to 0.1 ppm); **Kal** updates it in every mode and slot at once.
 
 ### Recording
+
+<details>
+<summary>Details</summary>
+
 - **IQ recording**: raw uint8 (`.iq`), GZip-compressed (`.iq.gz`), float32 (`.cf32`)
 - **Audio recording**: WAV, 16-bit PCM
 - Recordings browser with playback (WAV) and share
 - Recording metadata stored in Room database
 - Auto-stop on size limit with optional 2 GB splitting
 
+</details>
+
 ### Settings
+
+<details>
+<summary>Details</summary>
+
 - Full PreferenceScreen with 75+ configurable options across RF, display, and recording categories
 - Export / import settings as JSON
 - Per-feature category organisation
 - The drawer's **Settings tab** also holds the quick buttons **Scanner**, **MLAT** and **Kal** (PPM calibration — see [PPM Calibration (Kal)](#ppm-calibration-kal))
 
+</details>
+
 ### Update Notifications
+
+<details>
+<summary>Details</summary>
+
 - **Check for new version** (Settings → Misc, on by default) looks at this repository's **Latest** GitHub release
   (`/releases/latest`) and, if it is newer than the installed build, shows a small translucent pop-up under the tool bar.
   Tap it to download and install the release APK (or to open the release page when it has none); swipe it away in either
@@ -752,7 +888,13 @@ display or RF settings from scratch. This includes the PPM correction (to 0.1 pp
   checked (size, that it is 9GRadio, that its versionCode is higher) before the system installer is opened; Android still
   requires it to carry the same signing key. The first time, Android asks you to allow 9GRadio to install apps.
 
+</details>
+
 ### Diagnostics
+
+<details>
+<summary>Details</summary>
+
 - **Debug Panel**: live per-stage health monitor for the full RTL-SDR → DSP → Audio/Waterfall/
   Spectrum pipeline, plus live DSP metrics and audio routing status
 - **Native (C++) vs Kotlin visibility**: the Debug Panel reports, per JNI library, whether it is
@@ -766,11 +908,19 @@ display or RF settings from scratch. This includes the PPM correction (to 0.1 pp
   the pop-up is showing or was swiped away, and when the next look is due. Read-only: opening the page never causes a request
 - **RTL-SDR Test Activity**: standalone USB/tuner connectivity and register-level test screen
 
+</details>
+
 ### Background Operation
+
+<details>
+<summary>Details</summary>
+
 - **Foreground service** keeps SDR running with screen off
 - Wake-lock option for unattended recording
 - Persistent notification with quick Disconnect action
 - Survives activity lifecycle changes via service binding
+
+</details>
 
 ### rtl_tcp Server Source
 9GRadio can pull its IQ stream from any `rtl_tcp`-compatible server over the network — a
@@ -779,6 +929,9 @@ Raspberry Pi or other Linux box running stock `rtl_tcp`, another Android device 
 locally attached USB dongle. This uses the standard `rtl_tcp` wire protocol (the `RTL0` magic
 handshake followed by 5-byte tuning/gain commands and a raw unsigned-8 interleaved IQ stream),
 so it works with any server implementing that protocol, not just RTL-SDR Blog's own tools.
+
+<details>
+<summary>Details</summary>
 
 **Connecting:**
 1. Open **Device Info** (tap the device/antenna icon) and set the **Source** dropdown to
@@ -801,10 +954,15 @@ so it works with any server implementing that protocol, not just RTL-SDR Blog's 
 - Once actually connected via **🌐 Connect**, the same throughput readout switches to a live,
   continuously-updating measurement instead of a one-off test.
 
+</details>
+
 ### 9G Control — controlling one 9GRadio from another
 9GRadio can be fully remote controlled by another 9GRadio device. Put the RTL-SDR on one phone or tablet, leave it
 somewhere with a good antenna, and operate it from a second device — in the next room, across town or on the other
 side of the world — as if the radio were in your hand. (In the app, find it under **Settings → 9G Control**.)
+
+<details>
+<summary>Details</summary>
 
 **The two roles**
 - **Server** — set 9G Control to **Server** on the device that is connected to the RTL-SDR. This is the radio. It does
@@ -876,6 +1034,8 @@ so don't put anything confidential in them.
 - On a remote radio, APRS watches one channel rather than both the North American and European channels at once.
 - When you disconnect, the controller goes back to its own settings and its own receiver.
 
+</details>
+
 ### 9G Control vs Rig Control (Hamlib rigctld)
 9GRadio has two different ways to be controlled remotely. They are **not** equally safe, so it is worth knowing which is which.
 
@@ -887,11 +1047,16 @@ so don't put anything confidential in them.
 | Safe over the internet | ✅ **Yes** — designed for it (turn on **Internet access**) | ❌ **No** — never expose it to the internet |
 | Where to use it | Same Wi-Fi, or anywhere in the world | **Your own local network (LAN) only** |
 
+<details>
+<summary>Details</summary>
+
 - **9G Control is secure for use over the internet.** Only devices that know the access code can connect, and nobody on the
   way can listen in or change anything.
 - **Rig Control (Hamlib rigctld) is for local network (LAN) use only.** It follows the standard Hamlib `rigctld` design, which has
   no login and no encryption, so run it only on a network you trust (for example your home Wi-Fi), and switch it
   off when you are not using it. Do not forward its port on your router or otherwise make it reachable from the internet.
+
+</details>
 
 ### 9G Control — remote control of one 9GRadio by another (Off / Server / Client)
 **Settings → 9G Control** has one master switch with three states:
@@ -901,6 +1066,9 @@ so don't put anything confidential in them.
 | **Off** | Nothing. Not on the network, no chat. |
 | **Server** | This device holds the radio. Another 9GRadio can find it and — with its access code — **fully control it**: frequency, mode, sample rate, gain/AGC, bias-tee, noise blanker/reducer, IF bandwidth, direct sampling, PPM, squelch (carrier and audio), FFT size/decimation, and starting/stopping audio and IQ recording on the radio. It also streams its **spectrum/waterfall, meters, demodulated audio and decoded data** (RDS, AIS, ADS-B, ACARS, APRS, DMR/P25/D-STAR/YSF/NXDN/M17…) to the controller. |
 | **Client** | This device controls another 9GRadio. Pick a radio in the list and connect: from then on **every ordinary control in the app drives the remote radio**, the spectrum, waterfall, S-meter, settings and **decoder tables (AIS, ADS-B, DMR, RDS…)** shown are the remote radio's, and its audio plays here. Your own settings are put back when you disconnect. |
+
+<details>
+<summary>Details</summary>
 
 - **Finding each other (the mesh).** Radios and controllers form a peer-to-peer mesh ported from
   9GSound: UDP LAN beacons, a bounded parallel subnet sweep (which also works across VPN
@@ -953,9 +1121,14 @@ so don't put anything confidential in them.
   radio or the local receiver only and is not mirrored. The radio side must stay running: keep 9GRadio
   open (its foreground service keeps the receiver alive) on the Server device.
 
+</details>
+
 ### Rig Control — Hamlib `rigctld`-compatible server (local network only)
 > ⚠️ **Local network (LAN) use only.** Rig Control has no access code and no encryption. Unlike 9G Control, it is
 > **not** secure for use over the internet — see [9G Control vs Rig Control](#9g-control-vs-rig-control-hamlib-rigctld).
+
+<details>
+<summary>Details</summary>
 
 Turns 9GRadio into a network-controllable receiver by running a small server that speaks the
 same wire protocol as Hamlib's `rigctld` — the de-facto standard most amateur radio and SDR
@@ -982,7 +1155,7 @@ are supported.
   `\dump_state`, `\chk_vfo`, plus `q`/`Q` to close the connection), matching upstream `rigctld`'s
   behavior for the subset it implements.
 - 9GRadio's own demodulation modes are translated to the closest Hamlib mode token (e.g.
-  AM→AM, FM/NFM→FM, WFM/WFM Stereo→WFM, USB→USB, LSB→LSB, CW→CW, CWR→CWR, DSB→AM, and digital
+  AM→AM, FM/NFM→FM, WFM/WFM Stereo→WFM, USB→USB, FT8/FT4→USB (a USB rig with a decoder, as WSJT-X reports it), LSB→LSB, CW→CW, CWR→CWR, DSB→AM, and digital
   voice modes → FM, reporting the underlying FM discriminator since Hamlib has no matching
   token for them).
 - **Multiple simultaneous clients** are supported — e.g. a logging program and WSJT-X both
@@ -1050,9 +1223,14 @@ are supported.
 
 </details>
 
+</details>
+
 ---
 
 ## Build Instructions
+
+<details>
+<summary>Build instructions (for developers)</summary>
 
 ### Requirements
 - Android Studio Hedgehog (2023.1.1) or newer
@@ -1174,6 +1352,8 @@ cd 9GRadio
 3. The app auto-detects the dongle model (V4/V4L) and tuner, and starts streaming
 4. Default: 100 MHz, NFM, 2.048 MS/s, AGC on
 
+</details>
+
 ---
 
 ## File Structure
@@ -1210,14 +1390,24 @@ cd 9GRadio
 │       │   ├── audio/
 │       │   │   └── AudioEngine.kt          # AudioTrack + WAV recorder
 │       │   ├── data/
-│       │   │   └── AppDatabase.kt          # Room DB, entities, DAOs
+│       │   │   ├── AppDatabase.kt          # Room DB, entities, DAOs
+│       │   │   ├── FtxFrequencies.kt       # Standard FT8 / FT4 dial frequencies per band; nearest-frequency retune
+│       │   │   ├── FtxMapModel.kt          # FT8 / FT4 map model (stations by grid / callsign)
+│       │   │   └── Maidenhead.kt           # Maidenhead locator <-> lat/lon, distance and bearing
 │       │   ├── debug/
 │       │   │   └── DebugBus.kt             # Cross-stage pipeline health bus
 │       │   ├── dsp/
 │       │   │   ├── DemodMode.kt            # Mode enum + intelligent per-mode defaults
-│       │   │   ├── Demodulators.kt         # AM, FM, WFM, SSB, CW, DSB, RAW
+│       │   │   ├── Demodulators.kt         # AM, FM, WFM, SSB (incl. the linear-gain FT8/FT4 path), CW, DSB, RAW
 │       │   │   ├── DigitalFrameFilter.kt   # Digital voice frame post-processing
 │       │   │   ├── DigitalVoiceDecoder.kt  # DMR/D-STAR/YSF/dPMR/NXDN decoder
+│       │   │   ├── CwDecoder.kt            # CW / CWR: Morse decoder (pitch + speed tracking)
+│       │   │   ├── FtxDecoder.kt           # FT8 / FT4: real-time wrapper (48 kHz audio in, UTC-aligned slots out)
+│       │   │   ├── FtxSlotDecoder.kt       # FT8 / FT4: WSJT-X-style slot decoder (sync search, multi-symbol LLRs, BP + OSD, multi-pass subtraction, SNR)
+│       │   │   ├── FtxFec.kt               # LDPC(174,91) belief propagation + ordered-statistics decoding
+│       │   │   ├── FtxWave.kt              # GFSK reference waveform model used for fine sync and subtraction
+│       │   │   ├── FtxFftD.kt / FtxFft.kt  # Double-precision mixed-radix FFT (FT8/FT4) / float FFT (CW)
+│       │   │   ├── FtxTables.kt / FtxCodec.kt / FtxMessage.kt # Code tables, CRC-14 + message packing / unpacking (ported from ft8_lib)
 │       │   │   ├── DsdccNative.kt          # JNI wrapper for dsdcc/mbelib-neo
 │       │   │   ├── DspEngine.kt            # Main DSP pipeline
 │       │   │   ├── FftEngine.kt            # FFT + windowing + frame averaging
@@ -1289,6 +1479,8 @@ cd 9GRadio
 │       │   │   ├── AcarsActivity.kt         # ACARS message log / channel filtering
 │       │   │   ├── MlatSettingsActivity.kt  # MLAT dashboard, config, self-test, station map
 │       │   │   ├── MlatStationMapView.kt    # MLAT station roster map
+│       │   │   ├── DecoderTabsController.kt # Drawer tabs for the decoders incl. the FT8 / FT4 and CW tables
+│       │   │   ├── FtxMapDialog.kt          # FT8 / FT4 station map pop-up
 │       │   │   ├── ModeDrumView.kt          # Mode tab's rotating demodulation drum (ported from 9GTenna)
 │       │   │   ├── DrumPhysics.kt           # Pure-Kotlin drum motion model (inertia, detent spring), unit-tested
 │       │   │   ├── DrumSettleGate.kt        # Pure-Kotlin "user finished with the drum" timer that delays tab switching
@@ -1406,6 +1598,10 @@ different setting choice here.
 | **Bias tee** | Off unless powering an LNA/filter | Never enable with passive antennas or direct coax |
 
 ### Noise Reduction
+
+<details>
+<summary>Details</summary>
+
 - Leave the **Noise Reducer** off on an already-clean band — it adds CPU overhead for no
   audible benefit when there's nothing to suppress.
 - Start with **Standard** for general-purpose listening; reach for a specific profile
@@ -1419,7 +1615,13 @@ different setting choice here.
 - Watch the **"NR Profile" label** to see which profile is actually active at any moment — it
   always reflects the real one in use, whether you picked it manually or Auto mode did.
 
+</details>
+
 ### Digital voice (DMR / D-STAR / YSF / dPMR / NXDN)
+
+<details>
+<summary>Details</summary>
+
 - Leave channel bandwidth and IF settings on their **default** values for each digital voice
   mode — they're already tuned for the shared discriminator pipeline and don't benefit from
   manual adjustment.
@@ -1431,7 +1633,13 @@ different setting choice here.
   per transmission using a timing gap, so a squelch that's chattering open/closed on noise can
   fragment a single real call into several separate rows.
 
+</details>
+
 ### External Decoder (simultaneous decoding)
+
+<details>
+<summary>Details</summary>
+
 - Turn on **Serve Audio to External Decoder** in Settings and leave the built-in decoder running
   as normal — there's no need to disable anything on-device first, the two run in parallel off
   the same audio.
@@ -1444,7 +1652,13 @@ different setting choice here.
   decoder's output against a desktop reference — not needed for anything 9GRadio already decodes
   natively and correctly.
 
+</details>
+
 ### 9G Control — controlling one 9GRadio from another
+
+<details>
+<summary>Details</summary>
+
 1. On the phone with the RTL-SDR: **Settings → 9G Control → Server**. Note the **access code** (tap *Show*).
 2. On the other device: **9G Control → Client**. The radio appears in the list within a few seconds on the
    same Wi-Fi — tap **Connect**, enter the code once (it can be remembered). The normal tuning, mode, RF and
@@ -1452,8 +1666,14 @@ different setting choice here.
 3. For a radio elsewhere on the internet, turn on **Internet access** on both ends. **Disconnect** returns this device's controls to its own receiver.
 4. The chat button on the main screen talks to everyone on the mesh.
 
+</details>
+
 ### Rig Control — Hamlib (local network only)
 > ⚠️ Rig Control has no access code and no encryption: use it on your own local network (LAN) only, never over the internet.
+
+<details>
+<summary>Details</summary>
+
 - Turn on **Server** under **Rig Control (Hamlib rigctld)** in Settings → 9G Control and tap **Apply** — leave **Listen port** at the
   default `4532` unless it conflicts with something else on your network.
 - Point any Hamlib-aware client (WSJT-X, JTDX, fldigi, Gqrx, SDR++, or plain `rigctl`) at the
@@ -1468,13 +1688,25 @@ different setting choice here.
 - Turn **Server** off when you're done — Rig Control, like `rigctld` itself, has no
   authentication or encryption, so only run it on a local network you trust, never over the internet.
 
+</details>
+
 ### Background recording / unattended monitoring
+
+<details>
+<summary>Details</summary>
+
 - Enable the **foreground service** wake-lock to survive screen-off.
 - Cap IQ recordings with the **2 GB auto-split** to avoid single giant files.
 - Prefer `.iq.gz` over raw `.iq` if storage is limited — GZip typically halves file size on
   narrowband captures with only a small CPU cost.
 
+</details>
+
 ### Aircraft, marine & datalink tracking (ADS-B / AIS / ACARS / RDS)
+
+<details>
+<summary>Details</summary>
+
 - **ADS-B**: tune to 1090 MHz and select the **ADS-B** mode, then open the ADS-B activity for
   the live aircraft list, radar scope, and map. Works best with a dedicated 1090 MHz antenna
   (a general-purpose one will still pick up strong nearby traffic).
@@ -1486,7 +1718,13 @@ different setting choice here.
   Program Service name, and RadioText appear automatically as an overlay on the spectrum display
   once decoded; no separate activity to open.
 
+</details>
+
 ### Image decode modes (SSTV / LRPT)
+
+<details>
+<summary>Details</summary>
+
 - Select **SSTV** or **LRPT** directly from the Mode tab's drum (the Analogue `SSTV` face and the
   Digital `LRPT` face) — their tabs stay hidden until you do, same as ADS-B/AIS/etc.
 - Unlike the satellite-triggered decode (below), these modes are **free-tune**: tune to any
@@ -1503,7 +1741,13 @@ different setting choice here.
   tabs automatically — the Mode tab drum faces above are simply a second, always-available way to
   reach the identical decoder without needing a live satellite pass.
 
+</details>
+
 ### Memory Slots
+
+<details>
+<summary>Details</summary>
+
 - Set up a favorite frequency exactly how you like it (mode, gain, filters), then tap
   **[ Slot # ]** to save it and move to the next slot — repeat for each station you want quick
   access to.
@@ -1514,7 +1758,13 @@ different setting choice here.
 - You don't need to remember to save before switching — 9GRadio does that automatically
   whenever you cycle slots, change modes, or tune in from the EiBi tab.
 
+</details>
+
 ### EiBi shortwave schedule
+
+<details>
+<summary>Details</summary>
+
 - Open the **EiBi** tab and tap any station in the list to tune to it instantly — no need to
   know or type the frequency yourself.
 - If you just want to browse what's on **right now**, turn on the **"On air right now"** filter.
@@ -1531,7 +1781,13 @@ different setting choice here.
   time-based filters re-check themselves automatically, and the schedule data itself refreshes
   in the background on its own, so you never have to remember to tap UPDATE.
 
+</details>
+
 ### Satellite tracking (Sat tab)
+
+<details>
+<summary>Details</summary>
+
 - Turn the Mode tab's drum to the **Sat** face and tap it to open the Sat tab, then tap **UPDATE**
   the first time you use it to download the transponder list and orbital elements — after that,
   both refresh themselves automatically in the background.
@@ -1551,7 +1807,13 @@ different setting choice here.
 - Sat-tab tuning lives in its own memory slot, separate from your regular per-mode slots and from
   the EiBi tab's slot, so tracking a satellite never disturbs any of your other saved frequencies.
 
+</details>
+
 ### Channel Monitor
+
+<details>
+<summary>Details</summary>
+
 - Tap a **📻 <band>** chip on the Tune tab (PMR446, CB, FRS/GMRS, MURS, or any other channelized
   band preset) to watch every channel in that band at once instead of scanning through them
   one at a time.
@@ -1568,7 +1830,13 @@ different setting choice here.
   frequency and keep listening manually, without leaving the Monitor tab running in the
   background.
 
+</details>
+
 ### Multilateration (MLAT)
+
+<details>
+<summary>Details</summary>
+
 - Open the **MLAT** dashboard from the Settings drawer tab. Enable **Client** to contribute this
   receiver's observations to a station network; GPS position is acquired automatically.
 - **Two receivers is the practical minimum** to get any fix at all, but accuracy depends heavily
@@ -1586,7 +1854,13 @@ different setting choice here.
   only 2 real stations connected it automatically fills in synthetic "virtual" stations so the
   test can still run a full solve.
 
+</details>
+
 ### PPM calibration (Kal)
+
+<details>
+<summary>Details</summary>
+
 - **Use it in your own area's GSM band.**  Africa, Asia and Europe use **GSM900** (and
   **EGSM900**); if one finds nothing, try the other. GSM850 is for the Americas. DCS-1800 / PCS-1900 are
   above what an RTL-SDR can tune and are not offered.
@@ -1606,7 +1880,13 @@ different setting choice here.
   need a slightly different value; fine-tune the slider afterwards against a known HF carrier (WWV, a
   broadcast carrier) — the Fine toggle gives 0.1 ppm steps.
 
+</details>
+
 ### Direction Finding (RDF)
+
+<details>
+<summary>Details</summary>
+
 - **Mount the antenna and device together, rigidly, before starting a session** — this is a
   hardware requirement, not a nice-to-have. A directional antenna (Yagi, log-periodic, patch,
   etc.) is required; an omnidirectional antenna has no bearing for RDF to find at all. Sweep the
@@ -1630,6 +1910,8 @@ different setting choice here.
 - Use **"Track current tuner frequency"** for RF-only targets instead of typing a frequency
   manually, so RDF always ranges on exactly what the tuner is currently receiving.
 
+</details>
+
 ---
 
 
@@ -1638,10 +1920,6 @@ different setting choice here.
 
 GPLv3 License — see LICENSE file.
 
-The FT8 / FT4 code tables, CRC and message packing (`FtxTables`, `FtxCodec`, `FtxMessage`) are a Kotlin port of
-[kgoba/ft8_lib](https://github.com/kgoba/ft8_lib), used under its MIT licence:
-Copyright (c) 2018 Kārlis Goba. The full permission notice is in `THIRD_PARTY_ft8_lib_LICENSE.txt`; the test
-recording under `app/src/test/resources/ft8/` is from the same repository.  
 RTL-SDR® is a registered trademark of RTL-SDR Blog Ltd.  
 9GRadio is not affiliated with Realtek Semiconductor or RTL-SDR Blog Ltd.  
 Digital voice decoding uses vendored `mbelib-neo` (GPL-2.0-or-later).  
@@ -1651,7 +1929,8 @@ AIS decoding uses a vendored, unmodified copy of `AIS-catcher` (GPL-3.0-or-later
 RDS decoding uses a vendored, unmodified copy of `redsea` (MIT).  
 ACARS decoding uses a vendored copy of `acarsdec` (GPL-2.0-or-later).  
 PPM calibration (Kal) uses the DSP of `kalibrate-rtl` (BSD-2-Clause,) 
-Outlier filter, statistics, advisor, history and charts from the 9G kal project.
+Outlier filter, statistics, advisor, history and charts from the 9G kal project.  
+The FT8 / FT4 code MIT licence: Copyright (c) 2018 Kārlis Goba
 
 ---
 
