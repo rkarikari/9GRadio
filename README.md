@@ -7,7 +7,7 @@ the **RTL-SDR V4** dongle family (RTL2832U + R828D or R828S, 28.8 MHz TCXO) — 
 FC2580), auto-identified the same way as the V4/V4L: no manual model selection needed.
 
 **Package:** `com.radiosport.ninegradio`  
-**Version:** 1.95
+**Version:** 1.96
 
 ---
 
@@ -256,7 +256,10 @@ section label, dial/mode line, status + count row, fixed-column header, newest-f
 - **Your device clock must be accurate to about ±1 s** (network time is plenty): slots are aligned to UTC. A stream that starts
   mid-slot skips the partial slot and decodes from the next boundary.
 - Decoded FT8/FT4/CW data is carried over **Rig Control** like the other decoders, so a controller device shows the same tabs.
-- The decoders are pure Kotlin (no native code). The slot decoder follows the WSJT-X design: a spectrogram sync search over
+- The FT8 / FT4 slot decoder is native C++ (`cpp/ftx/`, `libninegradio_ftx.so`: pffft plus NEON / SSE kernels), with the
+  original Kotlin implementation (`FtxSlotDecoder`) kept as its fallback; on the 69 `ft8_lib` recordings both return the same
+  decodes, the native one about 9× sooner (x86 host: 80 ms against 730 ms per FT8 slot). The Morse decoder is pure Kotlin.
+  The slot decoder follows the WSJT-X design: a spectrogram sync search over
   the whole 100–3500 Hz range, a per-candidate down-conversion with fine time/frequency sync, coherent multi-symbol soft
   decisions, LDPC(174,91) belief propagation with an ordered-statistics (OSD) fallback, CRC-14, and **multi-pass
   subtract-and-redecode** (each decoded signal is re-synthesised, fitted and removed so the signals it was masking can be
@@ -265,7 +268,8 @@ section label, dial/mode line, status + count row, fixed-column header, newest-f
   band-wide noise baseline), so the figures line up with WSJT-X's (about 4 dB rms on the reference recordings). On 60 real FT8
   recordings with WSJT-X's decode lists it finds 97 % of WSJT-X's messages (plus some WSJT-X missed), with no false decodes
   on pure noise; synthetic single signals decode down to about −21 dB (FT8, WSJT-X ≈ −21) and −16.5 dB (FT4, WSJT-X ≈ −17.5).
-  FT4 was verified on synthetic signals only. The code tables, CRC and message packing are a port of
+  FT4 was verified on synthetic signals only. Host test: `app/src/main/cpp/tests/ftx_host_test.cpp` (build line at the top of
+  the file). The code tables, CRC and message packing are a port of
   [kgoba/ft8_lib](https://github.com/kgoba/ft8_lib) (MIT).
 
 </details>
@@ -610,7 +614,7 @@ four tabs. DCS-1800 / PCS-1900 are not offered: they lie above the ~1766 MHz lim
   transponder decode
 - **ACARS decoding** (vendored `acarsdec`, GPL-2.0): up to 4 VHF channels demodulated
   simultaneously
-- **FT8 / FT4 / CW decoding** (pure Kotlin; FT8/FT4 core ported from `ft8_lib`, MIT): time-slotted weak-signal
+- **FT8 / FT4 / CW decoding** (native C++ FT8/FT4 slot decoder with Kotlin fallback; tables and message packing from `ft8_lib`, MIT): time-slotted weak-signal
   decoding on a USB signal path and adaptive Morse decoding, each with its own drawer table tab
 - Squelch gate with per-mode threshold
 - **Carrier + audio squelch qualification** — the **Audio squelch** control on the RF tab, directly under the carrier squelch:
@@ -686,8 +690,11 @@ four tabs. DCS-1800 / PCS-1900 are not offered: they lie above the ~1766 MHz lim
 
 **Landscape layout.** Rotate the phone sideways (windows at least 600 dp wide) and the main screen splits in two:
 the frequency readout, step row, spectrum and waterfall fill the **right half**, full height; everything else —
-toolbar, demod/signal status row, the controls drawer and the floating bookmark/chat buttons — sits in the
-**left half**. The drawer is a fixed, always-open pane there (no peek or drag). Rotating back to portrait restores the
+toolbar, the controls drawer and the floating bookmark/chat buttons — sits in the
+**left half** (the demod/signal status row rides above the frequency readout on the right). The drawer is a fixed pane
+there (no peek or drag), and the toolbar's **SPEC** switch hides or shows it: switched on, the drawer goes away and the
+spectrum and waterfall span the **full width**, with the status row moved up beside the toolbar; switched off, the two
+panes return. (In portrait, SPEC still turns the spectrum and waterfall on and off.) Rotating back to portrait restores the
 usual bottom-sheet drawer. Rotation never restarts the activity, so decoders, the channel monitor and open pop-ups keep running.
 
 <details>
@@ -1342,7 +1349,7 @@ cd 9GRadio
 ./gradlew installDebug
 
 # Build release APK (requires signing config)
-# Output: app/build/outputs/apk/release/9GRadio_v1.95_release.apk
+# Output: app/build/outputs/apk/release/9GRadio_v1.96_release.apk
 ./gradlew assembleRelease
 ```
 
@@ -1375,6 +1382,7 @@ cd 9GRadio
 │       │   ├── fir_filter.cpp
 │       │   ├── fm_demod.cpp
 │       │   ├── resampler.cpp
+│       │   ├── ftx/                         # FT8 / FT4 slot decoder (JNI-free core + ftx_jni.cpp)
 │       │   ├── include/                     # vocoder.h, volk_android.h, iq_convert.h
 │       │   ├── mbelib-neo/                  # vendored MBE vocoder library (GPL-2.0)
 │       │   ├── kalibrate/                   # vendored kalibrate-rtl DSP (BSD-2) + kal_session / kal_fft / robust.h — see PATCHES.md
@@ -1404,6 +1412,7 @@ cd 9GRadio
 │       │   │   ├── CwDecoder.kt            # CW / CWR: Morse decoder (pitch + speed tracking)
 │       │   │   ├── FtxDecoder.kt           # FT8 / FT4: real-time wrapper (48 kHz audio in, UTC-aligned slots out)
 │       │   │   ├── FtxSlotDecoder.kt       # FT8 / FT4: WSJT-X-style slot decoder (sync search, multi-symbol LLRs, BP + OSD, multi-pass subtraction, SNR)
+│       │   │   ├── NativeFtx.kt                # FT8 / FT4: JNI wrapper for the native decoder (cpp/ftx/)
 │       │   │   ├── FtxFec.kt               # LDPC(174,91) belief propagation + ordered-statistics decoding
 │       │   │   ├── FtxWave.kt              # GFSK reference waveform model used for fine sync and subtraction
 │       │   │   ├── FtxFftD.kt / FtxFft.kt  # Double-precision mixed-radix FFT (FT8/FT4) / float FFT (CW)
