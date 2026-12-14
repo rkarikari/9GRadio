@@ -13,6 +13,7 @@ FC2580), auto-identified the same way as the V4/V4L: no manual model selection n
 
 ![9GRadio](https://github.com/rkarikari/9GRadio/blob/master/images/9GRadio.gif) | ![9GRadio](https://github.com/rkarikari/9GRadio/blob/master/images/9GRadio2.gif)
 
+![9GRadio](https://github.com/rkarikari/9GRadio/blob/master/images/9GRadio4.gif)
 ---
 
 ## Input & Output Modes
