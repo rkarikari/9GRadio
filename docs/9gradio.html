@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>9GRadio: a radio lab on an Android tablet</title>
+<meta name="claude:search" content="Interactive showcase of the 9GRadio Android software-defined radio app. A live simulated spectrum and waterfall lets you switch modes (FM, FT8, CW, ADS-B, AIS, DMR) and read decoded output, followed by three small interactive demos (satellite Doppler pass, direction finding, multilateration), a filterable feature list of about 34 items and a classroom path for schools. Resembles an SDR receiver demo or product tour.">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f6;--sf:#fff;--tx:#12212b;--mu:#586d79;--ln:#cfdadf;--ac:#a35f00;--ok:#0f6f6a;
+--f:"Familjen Grotesk",system-ui,sans-serif;--m:"Martian Mono",ui-monospace,monospace;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c171f;--sf:#13232e;--tx:#e6eef2;--mu:#8fa7b4;--ln:#27404f;--ac:#f0b84a;--ok:#5fd3c8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c171f;--sf:#13232e;--tx:#e6eef2;--mu:#8fa7b4;--ln:#27404f;--ac:#f0b84a;--ok:#5fd3c8;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 17px/1.55 var(--f)}
+.w{max-width:1040px;margin:0 auto;padding:0 20px}
+h1{font-size:clamp(2rem,5.5vw,3.4rem);line-height:1.05;letter-spacing:-.02em;margin:.2em 0 .3em;max-width:16ch}
+h2{font-size:1.6rem;letter-spacing:-.01em;margin:0 0 .3em}
+p{margin:0 0 1em;max-width:62ch}
+.mu{color:var(--mu)}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 0 0;font-weight:700}
+header span{font:400 .8rem var(--m);color:var(--mu)}
+section{padding:56px 0 0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+/* instrument (always dark) */
+.ins{--i-bg:#0c171f;--i-ln:#27404f;--i-tx:#e6eef2;--i-mu:#8fa7b4;--i-ac:#f0b84a;background:var(--i-bg);color:var(--i-tx);border-radius:10px;border:1px solid var(--i-ln);overflow:hidden;margin-top:28px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--i-ln)}
+#fq{font:600 clamp(1.5rem,5vw,2.4rem)/1 var(--m);color:var(--i-ac)}
+#fq small{font-size:.5em;color:var(--i-mu);margin-left:.4em}
+.meta{font:400 .78rem var(--m);color:var(--i-mu);display:flex;gap:18px;flex-wrap:wrap}
+canvas{display:block;width:100%;cursor:crosshair;touch-action:none}
+#sc{height:150px;border-bottom:1px solid var(--i-ln)}#wf{height:210px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:12px 18px;border-top:1px solid var(--i-ln)}
+.chips button,.fl button,.tb button{border:1px solid var(--i-ln);background:transparent;color:var(--i-mu);padding:6px 13px;border-radius:99px;white-space:nowrap;font-size:.9rem}
+.chips button[aria-pressed=true]{background:var(--i-ac);color:#1a1200;border-color:var(--i-ac);font-weight:700}
+.log{border-top:1px solid var(--i-ln);padding:12px 18px 14px;font:400 .76rem/1.7 var(--m);min-height:9.6em}
+.log b{color:var(--i-ac);font-weight:600}.log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.log div:first-child{color:var(--i-tx)}.log div:not(:first-child){color:var(--i-mu)}
+.ctl{display:flex;justify-content:space-between;align-items:center;padding:0 18px 12px;font-size:.8rem;color:var(--i-mu)}
+.ctl button{border:1px solid var(--i-ln);background:transparent;color:var(--i-tx);border-radius:6px;padding:4px 12px}
+/* flow */
+.flow{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:0;margin-top:22px;border:1px solid var(--ln);border-radius:10px;background:var(--sf)}
+.flow>div{padding:20px}.flow>div+div{border-left:1px solid var(--ln)}
+.flow h3{margin:0 0 10px;font-size:1rem}
+.flow ul{margin:0;padding:0;list-style:none}.flow li{padding:7px 0;border-top:1px solid var(--ln);font-size:.92rem}.flow li:first-child{border-top:0}
+.flow li b{display:block}.flow li span{color:var(--mu)}
+.eng{background:color-mix(in srgb,var(--ac) 9%,var(--sf))}
+/* features */
+.fl,.tb{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 8px}
+.fl button,.tb button{border-color:var(--ln);color:var(--mu)}
+.fl button[aria-pressed=true],.tb button[aria-selected=true]{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.fl em{font-style:normal;opacity:.6;margin-left:6px;font-size:.8em}
+.row{display:grid;grid-template-columns:200px 1fr 170px;gap:6px 24px;padding:13px 0;border-top:1px solid var(--ln)}
+.row h4{margin:0;font-size:1rem}.row p{margin:0;color:var(--mu);font-size:.95rem}
+.row code{font:400 .76rem/1.4 var(--m);color:var(--ok);text-align:right}
+/* classroom */
+.tier{border:1px solid var(--ln);border-radius:10px;background:var(--sf);padding:22px;display:grid;grid-template-columns:1.2fr 1fr;gap:12px 32px}
+.tier h3{margin:0 0 6px}.tier ul{margin:0;padding:0;list-style:none}.tier li{padding:7px 0;border-top:1px solid var(--ln);font-size:.94rem}
+.go{margin-top:6px;background:var(--ac);color:#1a1200;border:0;border-radius:8px;padding:9px 16px;font-weight:700}
+.demo svg{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--ln);border-radius:8px}
+.demo input[type=range]{width:100%;accent-color:var(--ac);margin-top:10px}
+.rd{display:block;font:400 .76rem/1.6 var(--m);color:var(--mu);margin-top:8px;min-height:7.2em}
+.bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.bt button{border:1px solid var(--ln);background:transparent;color:var(--tx);border-radius:6px;padding:4px 11px;font-size:.85rem}.bt button[aria-pressed=true]{background:var(--tx);color:var(--bg)}
+.s1{stroke:var(--ln);fill:none;stroke-width:1.5}.s2{stroke:var(--ac);fill:none;stroke-width:2}.f1{fill:var(--ac)}.f2{fill:var(--ok)}.f3{fill:var(--tx)}.t{fill:var(--mu);font:10px var(--m)}
+footer{padding:48px 0 40px;color:var(--mu);font-size:.85rem}
+@media(max-width:760px){.flow{grid-template-columns:1fr}.flow>div+div{border-left:0;border-top:1px solid var(--ln)}
+.row{grid-template-columns:1fr}.row code{text-align:left}.tier{grid-template-columns:1fr}#wf{height:170px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="w">
+<header>9GRadio <span>v1.96 · RTL-SDR for Android</span></header>
+<section style="padding-top:36px">
+<h1>A full radio lab on an Android tablet</h1>
+<p class="mu">Pick a mode and click the spectrum to tune. Signals and decoded text below are simulated; the feature list is what the app really does.</p>
+<div class="ins" role="group" aria-label="Simulated 9GRadio receiver">
+<div class="bar"><div id="fq" aria-live="off"></div><div class="meta"><span id="mn"></span><span id="mb"></span><span id="ms"></span></div></div>
+<canvas id="sc" aria-label="Simulated spectrum"></canvas>
+<canvas id="wf" aria-label="Simulated waterfall"></canvas>
+<div class="chips" id="chips"></div>
+<div class="log" id="log" aria-live="off"></div>
+<div class="ctl"><span>Simulated signals for illustration</span><button id="pz">Pause</button></div>
+</div>
+</section>
+
+<section>
+<h2>One signal path, many destinations</h2>
+<p class="mu">IQ comes in from one of three sources. Outputs can run at the same time from the same live stream.</p>
+<div class="flow">
+<div><h3>Input</h3><ul>
+<li><b>USB</b><span>RTL-SDR V4, V4L, V3 or generic dongle over OTG, auto-identified</span></li>
+<li><b>TCP</b><span>rtl_tcp server on the network, or an on-device driver app</span></li>
+<li><b>File</b><span>Replay .iq, .iq.gz or .cf32 recordings</span></li>
+</ul></div>
+<div class="eng"><h3>DSP engine</h3><ul>
+<li><b>NEON and VOLK acceleration</b><span>FFT, FM discriminator, polyphase resampler, FIR filters</span></li>
+<li><b>Noise and level control</b><span>Blanker, six noise-reducer profiles, carrier and audio squelch, audio AGC</span></li>
+<li><b>500 kHz to 1766 MHz</b><span>27 sample rates from 240 kS/s to 2.5 MS/s</span></li>
+</ul></div>
+<div><h3>Output</h3><ul>
+<li><b>Internal decoder</b><span>Demodulators, FT8, CW, digital voice</span></li>
+<li><b>External decoder</b><span>Audio over TCP to DSD-FME or SDRTrunk, alongside the built-in one</span></li>
+<li><b>IQ and WAV files</b><span>Record raw IQ or 16-bit audio, with 2 GB splitting</span></li>
+</ul></div>
+</div>
+</section>
+
+<section>
+<h2>What it does</h2>
+<div class="fl" id="fl" role="group" aria-label="Filter features"></div>
+<div id="fs"></div>
+</section>
+
+<section>
+<h2>Try the specialist tools</h2>
+<p class="mu">Three parts of the app that do more than listen. Drag and tap; values are illustrative.</p>
+<div class="flow demo">
+<div><h3>Satellite pass</h3>
+<svg viewBox="0 0 320 170" role="img" aria-label="Satellite crossing the sky"><path class="s1" d="M20 150 Q160 -30 300 150"/><circle id="sat" r="7" class="f1" cx="20" cy="150"/><text class="t" x="20" y="166">AOS</text><text class="t" x="282" y="166">LOS</text></svg>
+<input type="range" id="pass" min="0" max="100" value="0" aria-label="Time in pass">
+<span class="rd" id="prd"></span></div>
+<div><h3>Direction finding</h3>
+<svg id="rdf" viewBox="0 0 320 190" role="img" aria-label="Two bearing lines crossing"></svg>
+<div class="bt"><button id="ra">Sweep at spot A</button><button id="rb">Sweep at spot B</button><button id="rc">Clear</button></div>
+<span class="rd" id="rrd"></span></div>
+<div><h3>Multilateration</h3>
+<svg id="ml" viewBox="0 0 320 190" role="img" aria-label="Stations locating a moving target"></svg>
+<div class="bt" id="mb"></div>
+<span class="rd" id="mrd"></span></div>
+</div>
+</section>
+<section>
+<h2>In the classroom</h2>
+<p class="mu">The proposed Spectrum Lab-in-a-Box uses four tablets and ten RTL-SDR receivers. Each school tier leans on different features.</p>
+<div class="tb" id="tb" role="tablist"></div>
+<div class="tier" id="tr" role="tabpanel"></div>
+</section>
+<footer>Source and releases: github.com/rkarikari/9GRadio · Feature details taken from the project README.</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),h=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
+const pk=a=>a[Math.floor(Math.random()*a.length)],r=(a,b)=>Math.round(a+Math.random()*(b-a)),U=()=>new Date().toISOString().slice(11,19).replace(/:/g,'');
+const ft=[...Array(14)].map((_,i)=>[.27+i*.034,.0035,.7,'s']);
+const M={
+wfm:{n:'WFM',cf:100,sp:2048,pw:.1,bw:'200 kHz',s:[[.5,.05,.9,'c'],[.18,.04,.6,'c'],[.82,.04,.55,'c'],[.34,.04,.4,'c'],[.67,.04,.45,'c']],g:()=>pk(['RDS  PI 0x'+r(4096,65535).toString(16).toUpperCase()+'  PS DEMO FM','RDS  RadioText: Now playing, simulated','Stereo pilot locked  19 kHz'])},
+nfm:{n:'NFM',cf:446.1,sp:1024,pw:.012,bw:'12.5 kHz',s:[[.5,.006,.8,'k'],[.3,.006,.6,'k'],[.72,.006,.7,'k'],[.12,.006,.5,'k'],[.9,.006,.5,'k']],g:()=>'Squelch open  S'+r(5,9)+'  '+r(-70,-45)+' dBFS'},
+am:{n:'AM',cf:125,sp:2048,pw:.02,bw:'8 kHz',s:[[.5,.008,.8,'k'],[.25,.008,.6,'k'],[.78,.008,.7,'k']],g:()=>'Carrier  S'+r(4,9)+'  '+r(-75,-50)+' dBFS  audio clear '+r(55,90)+'%'},
+ft8:{n:'FT8 (USB)',cf:14.074,sp:6,pw:.5,bw:'3.6 kHz',s:ft,g:()=>U()+'  '+r(-20,2)+' dB  '+(Math.random()*1.6-.4).toFixed(1)+'s  '+r(300,2800)+' Hz  '+pk(['CQ 9G5AR JJ97','CQ DX JA1XYZ PM95','EA3ABC 9G5AR -07','9G5AR PY2DEF RR73','CQ ZS6GHI KG44'])},
+cw:{n:'CW',cf:14.05,sp:3,pw:.03,bw:'500 Hz',s:[[.5,.004,.9,'k'],[.3,.004,.5,'k'],[.74,.004,.6,'k']],g:()=>r(16,24)+' WPM  '+pk(['CQ CQ DE 9G5AR K','QRZ? DE 5N9XYZ','TNX FB UR 599 73','DE 9G5AR 9G5AR K'])},
+adsb:{n:'ADS-B',cf:1090,sp:2048,pw:.9,bw:'2 MHz',s:[[.5,.45,.5,'b']],g:()=>pk(['DLH401','AFR848','ETH513','KQA307','SWR196'])+'  FL'+r(280,390)+'  '+r(380,490)+' kt  5.'+r(3,9)+'N 0.'+r(1,9)+'W'},
+ais:{n:'AIS',cf:162,sp:300,pw:.15,bw:'2 × 25 kHz',s:[[.43,.012,.8,'b'],[.57,.012,.8,'b']],g:()=>'MMSI 627'+r(100000,999999)+'  '+pk(['CARGO','TANKER','FISHING','TUG'])+'  '+(Math.random()*12).toFixed(1)+' kn  COG '+r(0,359)},
+dmr:{n:'DMR',cf:438,sp:1024,pw:.03,bw:'12.5 kHz',s:[[.5,.02,.8,'d'],[.25,.02,.5,'d'],[.78,.02,.6,'d']],g:()=>'TG '+pk([91,2,9,262])+'  slot '+pk([1,2])+'  src '+r(1e6,9e6)+'  '+(Math.random()*5+1).toFixed(1)+' s'},
+sstv:{n:'SSTV',cf:14.23,sp:6,pw:.1,bw:'3 kHz',s:[[.5,.008,.9,'w'],[.22,.004,.4,'k']],g:()=>'Robot 36  line '+r(1,240)+' / 240'}
+};
+const D=devicePixelRatio||1,NB=512,sc=$('#sc'),wf=$('#wf'),sx=sc.getContext('2d'),wx=wf.getContext('2d');
+const tmp=document.createElement('canvas');tmp.width=NB;tmp.height=1;const tx=tmp.getContext('2d'),img=tx.createImageData(NB,1);
+const st=[[0,[10,20,32]],[.35,[20,70,110]],[.6,[40,180,170]],[.82,[240,184,74]],[1,[255,250,230]]];
+const LUT=[...Array(256)].map((_,i)=>{const v=i/255;let k=1;while(k<4&&st[k][0]<v)k++;const a=st[k-1],b=st[k],f=(v-a[0])/(b[0]-a[0]);return a[1].map((c,j)=>Math.round(c+(b[1][j]-c)*f))});
+let W,H1,H2,t=0,mode='wfm',tune=.5,paused=matchMedia('(prefers-reduced-motion:reduce)').matches,lastLog=0;
+function size(){W=sc.clientWidth*D;H1=sc.clientHeight*D;H2=wf.clientHeight*D;sc.width=wf.width=W;sc.height=H1;wf.height=H2;wx.fillStyle='#0a1420';wx.fillRect(0,0,W,H2)}
+function lev(x,m){let v=.08+.03*Math.random();for(const s of m.s){let[p,b,l,k]=s,a=1;
+if(k=='k')a=h(Math.floor(t*5+p*50)+p*1e3)>.42?1:.08;
+else if(k=='b')a=h(Math.floor(t*30)+p*99)>.9?1:.1;
+else if(k=='s'){const n=Math.floor(t/6);a=(t%6)<4.4&&h(n*13+p*100)>.35?.5+.5*h(n+p*7):.02}
+else if(k=='d')a=.7+.3*Math.sin(t*33+p*9);
+else if(k=='w')p+=.06*Math.sin(t*1.3);
+else a=.85+.15*Math.sin(t*3+p*20);
+const d=Math.abs(x-p)/b;v+=l*a*('cbd'.includes(k)?1/(1+d**6):Math.exp(-d*d*2.2))}
+return Math.min(1,v)}
+function fmt(x){const m=M[mode],f=m.cf+(x-.5)*m.sp/1000;return f.toFixed(m.sp<10?4:3)}
+function readout(){const m=M[mode];$('#fq').innerHTML=fmt(tune)+'<small>MHz</small>';$('#mn').textContent=m.n;$('#mb').textContent='BW '+m.bw;$('#ms').textContent='span '+(m.sp>=1000?(m.sp/1000)+' MHz':m.sp+' kHz')}
+function frame(){t+=1/30;const m=M[mode],row=[];for(let i=0;i<NB;i++)row.push(lev(i/(NB-1),m));
+for(let i=0;i<NB;i++){const c=LUT[Math.min(255,Math.floor(row[i]*300))];img.data.set([c[0],c[1],c[2],255],i*4)}tx.putImageData(img,0,0);
+const rp=Math.max(2,Math.round(2*D));wx.drawImage(wf,0,0,W,H2-rp,0,rp,W,H2-rp);wx.drawImage(tmp,0,0,NB,1,0,0,W,rp);
+sx.fillStyle='#0c171f';sx.fillRect(0,0,W,H1);sx.strokeStyle='#1d3341';sx.lineWidth=1;
+for(let i=1;i<5;i++){const y=H1*i/5;sx.beginPath();sx.moveTo(0,y);sx.lineTo(W,y);sx.stroke()}
+const pw=Math.max(M[mode].pw*W,3*D);sx.fillStyle='rgba(240,184,74,.16)';sx.fillRect(tune*W-pw/2,0,pw,H1);
+const g=sx.createLinearGradient(0,0,0,H1);g.addColorStop(0,'rgba(95,211,200,.5)');g.addColorStop(1,'rgba(95,211,200,.02)');
+sx.beginPath();sx.moveTo(0,H1);row.forEach((v,i)=>sx.lineTo(i/(NB-1)*W,H1-4-v*(H1-26)));sx.lineTo(W,H1);sx.fillStyle=g;sx.fill();
+sx.beginPath();row.forEach((v,i)=>{const X=i/(NB-1)*W,Y=H1-4-v*(H1-26);i?sx.lineTo(X,Y):sx.moveTo(X,Y)});sx.strokeStyle='#5fd3c8';sx.lineWidth=1.3*D;sx.stroke();
+sx.strokeStyle='#f0b84a';sx.beginPath();sx.moveTo(tune*W,0);sx.lineTo(tune*W,H1);sx.stroke();
+sx.fillStyle='#8fa7b4';sx.font=(10*D)+'px "Martian Mono",monospace';sx.textBaseline='top';
+for(let i=0;i<5;i++){const x=(i+.5)/5;sx.textAlign=i?i==4?'right':'center':'left';sx.fillText(fmt(i==0?.0:i==4?1:x),i==0?4*D:i==4?W-4*D:x*W,4*D)}
+if(t-lastLog>1.1){lastLog=t;addLog()}}
+function addLog(){const l=$('#log'),d=document.createElement('div');d.innerHTML='<b>'+M[mode].n+'</b>  '+M[mode].g().replace(/</g,'&lt;');l.prepend(d);while(l.children.length>7)l.lastChild.remove()}
+let lt=0;function loop(ts){if(!paused&&ts-lt>32){lt=ts;frame()}requestAnimationFrame(loop)}
+function setMode(k){mode=k;tune=.5;$('#log').innerHTML='';readout();document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==k));for(let i=0;i<3;i++)addLog()}
+Object.keys(M).forEach(k=>{const b=document.createElement('button');b.textContent=M[k].n;b.dataset.k=k;b.onclick=()=>setMode(k);$('#chips').append(b)});
+sc.addEventListener('pointerdown',e=>{const b=sc.getBoundingClientRect();tune=Math.min(.98,Math.max(.02,(e.clientX-b.left)/b.width));readout();if(paused)frame()});
+wf.addEventListener('pointerdown',e=>{const b=wf.getBoundingClientRect();tune=Math.min(.98,Math.max(.02,(e.clientX-b.left)/b.width));readout()});
+$('#pz').onclick=e=>{paused=!paused;e.target.textContent=paused?'Resume':'Pause'};
+addEventListener('resize',size);
+/* features */
+const F=[
+['Receive','Hardware','V4, V4L, V3 and generic RTL2832U dongles, identified automatically.','500 kHz–1766 MHz'],
+['Receive','HF and bias tee','Q-branch direct sampling switches on below 28.8 MHz; one-tap 4.5 V bias tee.','Auto HF switching'],
+['Receive','Gain and PPM','29-step gain table or AGC, digital attenuator, ±50 ppm correction in 0.1 ppm steps.','Per-mode memory'],
+['Receive','Squelch and audio AGC','Opens only on RF plus clear audio, with a live clarity gauge. AGC evens out loudness.','Clarity 1–100%'],
+['Receive','Noise reduction','Noise blanker plus six reducer profiles, or Auto to pick one for you.','6 profiles'],
+['Receive','Memory slots','Nine saved setups for every mode, saved automatically when you switch away.','9 slots × each mode'],
+['Display','Spectrum and waterfall','Pinch-zoom, tap to tune, peak hold, noise-floor line, auto dB range.','FFT 256–8192'],
+['Display','Palettes and themes','Ten waterfall palettes, ten spectrum themes, eight window functions.','10 + 10 + 8'],
+['Display','Landscape split view','Spectrum and waterfall on the right, controls on the left.','Full-width option'],
+['Display','Frequency readout and S-meter','LCD-style four-group readout with fling tuning; S1 to S9+60 meter with peak hold.','Mode-aware steps'],
+['Receive','Mode drum','Spin a drum of modes with haptic detents; the matching tab opens once you stop turning.','Swipe or tap'],
+['Receive','rtl_tcp source','Scan the network for servers, test throughput before connecting, then watch it live.','Comfortable / Marginal'],
+['Decode','External decoders','Pre-vocoder audio streams to DSD-FME or SDRTrunk while the built-in decoder keeps running.','TCP port 7355'],
+['Tools','Frequency database','Built-in entries for broadcast, aviation, weather, ham, marine, ISM, shortwave and satellite.','50+ entries'],
+['Decode','Analogue demodulators','AM, FM, NFM, WFM stereo, USB, LSB, CW, CWR, DSB and raw IQ.','16 modes in all'],
+['Decode','FT8 and FT4','Native C++ slot decoder with SNR, grid and distance. Finds 97% of WSJT-X messages on 60 test recordings.','−21 dB (FT8)'],
+['Decode','Morse (CW)','Follows pitch and speed automatically, one row per run of text.','4–75 WPM'],
+['Decode','Digital voice','DMR, D-STAR, YSF, dPMR, NXDN and P25 Phase 1, with auto-detect and Recent Calls.','6 protocols'],
+['Decode','Images','SSTV from any frequency; Meteor-M2 LRPT weather images with Save and Share.','Robot 36, PD120…'],
+['Decode','APRS and RDS','AX.25 packets with position parsing; RDS station name and RadioText over the spectrum.','Dual-watch APRS'],
+['Track','ADS-B and AIS','Live aircraft and ship tables with pop-up maps and a radar scope.','1090 MHz · 162 MHz'],
+['Track','ACARS','Eight VHF presets with up to four channels monitored at once.','4 channels'],
+['Track','Satellites','Pass list from SatNOGS and Celestrak. One tap tunes, Doppler corrects every second.','Auto-stop at LOS'],
+['Track','EiBi shortwave guide','Searchable schedule with an “on air now” filter and a propagation estimate for your location.','Tap to tune'],
+['Locate','Multilateration (MLAT)','Two or more linked receivers solve a transmitter position from time differences. Can feed public MLAT networks.','GDOP accuracy view'],
+['Locate','Direction finding (RDF)','Sweep a directional antenna, walk to another spot, and the lines cross on a ray map.','Quick-aim SET'],
+['Control','9G Control','Run the radio on one device and operate it from up to four others, on Wi-Fi or across the internet.','AES-256-GCM'],
+['Control','Rig Control','Hamlib rigctld server for WSJT-X, fldigi, Gqrx and SDR++. Local network only.','Port 4532'],
+['Control','Group chat and background service','Chat between controllers; foreground service keeps receiving with the screen off.','Wake-lock option'],
+['Tools','PPM calibration (Kal)','Measures crystal error against GSM base stations, grades the result and applies it everywhere.','95% interval'],
+['Tools','Channel monitor','Watches a whole PMR446, CB, FRS or MURS band at once, then dwells on active channels.','Adaptive threshold'],
+['Tools','Scanner and bookmarks','Range and memory scans, colour-coded bookmarks, favourites pop-up with scan.','JSON export'],
+['Tools','Recording','Raw IQ (.iq, .iq.gz, .cf32) or WAV, with a built-in recordings browser.','2 GB auto-split'],
+['Tools','Diagnostics','Live pipeline health, native versus Kotlin kernel visibility, built-in update checks.','Debug panel']];
+const cats=['All',...new Set(F.map(f=>f[0]))];let cur='All';
+function drawF(){$('#fl').innerHTML='';cats.forEach(c=>{const b=document.createElement('button'),n=c=='All'?F.length:F.filter(f=>f[0]==c).length;b.innerHTML=c+'<em>'+n+'</em>';b.setAttribute('aria-pressed',c==cur);b.onclick=()=>{cur=c;drawF()};$('#fl').append(b)});
+$('#fs').innerHTML=F.filter(f=>cur=='All'||f[0]==cur).map(f=>'<div class="row"><h4>'+f[1]+'</h4><p>'+f[2]+'</p><code>'+f[3]+'</code></div>').join('')}
+/* tiers */
+const T=[
+['Primary','Spectrum awareness','wfm','Pupils gather round a 12.4-inch tablet and watch FM stations light up the waterfall.',['Waterfall and WFM with RDS','Aircraft on the ADS-B map','Ships off Ghana’s coast on AIS']],
+['Junior High','Science and ICT','cw','Link wireless to basic science. Change a dipole’s length, then decode Morse live.',['Wavelength and frequency on the spectrum','CW decoder with speed readout','S-meter as a signal-strength lab']],
+['Senior High','Physics and licensing','ft8','Connect wave theory to real FT8 and SSB reception on 20 m and 40 m.',['FT8 and FT4 decodes with distance','USB and LSB listening','EiBi guide with propagation estimate']],
+['Tertiary','RF engineering','dmr','Hands-on raw IQ, digital voice protocols and four-node multilateration across a campus.',['IQ recording and file replay','DMR, D-STAR and YSF decoding','MLAT, RDF and 9G Control']]];
+function drawT(i){document.querySelectorAll('#tb button').forEach((b,j)=>b.setAttribute('aria-selected',i==j));const t=T[i];
+$('#tr').innerHTML='<div><h3>'+t[0]+': '+t[1]+'</h3><p class="mu">'+t[3]+'</p><button class="go" id="go">Try it in the receiver</button></div><ul>'+t[4].map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+$('#go').onclick=()=>{setMode(t[2]);scrollTo({top:0})}}
+T.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t[0];b.setAttribute('role','tab');b.onclick=()=>drawT(i);$('#tb').append(b)});
+const sat=$('#sat'),ps=$('#pass');
+function pass(){const p=ps.value/100,a=(1-p)**2,b=2*p*(1-p),c=p*p,s=Math.sin(Math.PI*p),d=Math.round(3400*Math.cos(Math.PI*p));
+sat.setAttribute('cx',a*20+b*160+c*300);sat.setAttribute('cy',a*150-b*30+c*150);
+$('#prd').innerHTML='ISS SSTV · 145.800 MHz<br>Elevation '+Math.round(62*s)+'°<br>Range '+Math.round(430+(1-s)*1800)+' km<br>Doppler '+(d>=0?'+':'')+d+' Hz<br>Dial now '+(145.8+d/1e6).toFixed(5)+' MHz'}
+ps.oninput=pass;pass();
+const SP={a:[50,150],b:[185,168]},TX=[255,45];let rays={};
+function rdf(){let s='<text class="t" x="6" y="14">Transmitter position is hidden</text>',L=[];
+for(const k in SP){const[x,y]=SP[k];s+='<rect x="'+(x-5)+'" y="'+(y-5)+'" width="10" height="10" class="f3"/><text class="t" x="'+(x+9)+'" y="'+(y+4)+'">'+k.toUpperCase()+'</text>'}
+for(const k in rays){s+='<line class="s2" x1="'+SP[k][0]+'" y1="'+SP[k][1]+'" x2="'+(SP[k][0]+rays[k][0]*500)+'" y2="'+(SP[k][1]+rays[k][1]*500)+'"/>';L.push('Spot '+k.toUpperCase()+': bearing '+rays[k][2].toFixed(0)+'° ±4°')}
+const a=rays.a,b=rays.b;let m='Sweep from a spot to record a bearing.';
+if(a&&!b||b&&!a)m='One line gives direction only. Walk to the other spot and sweep again.';
+if(a&&b){const cr=a[0]*b[1]-a[1]*b[0],t=((SP.b[0]-SP.a[0])*b[1]-(SP.b[1]-SP.a[1])*b[0])/cr,fx=SP.a[0]+a[0]*t,fy=SP.a[1]+a[1]*t,r=Math.min(70,6+14/Math.max(.2,Math.abs(cr)));
+s+='<circle class="s2" cx="'+fx+'" cy="'+fy+'" r="'+r+'" stroke-dasharray="4 3"/><circle class="f2" cx="'+fx+'" cy="'+fy+'" r="4"/>';m='Lines cross. The circle shows how far to trust the fix.'}
+$('#rdf').innerHTML=s;$('#rrd').innerHTML=L.join('<br>')+(L.length?'<br>':'')+m}
+function sweep(k){const[x,y]=SP[k],an=Math.atan2(TX[1]-y,TX[0]-x)+(Math.random()-.5)*.14,dx=Math.cos(an),dy=Math.sin(an);rays[k]=[dx,dy,(Math.atan2(dx,-dy)*57.2958+360)%360];rdf()}
+$('#ra').onclick=()=>sweep('a');$('#rb').onclick=()=>sweep('b');$('#rc').onclick=()=>{rays={};rdf()};rdf();
+const ST=[[40,40],[285,45],[55,160],[270,165]],rm=matchMedia('(prefers-reduced-motion:reduce)').matches;let mn=4,mt=1;
+function mlat(){if(!rm)mt+=.02;const tx=160+60*Math.cos(mt),ty=100+40*Math.sin(mt*1.3),er=[0,0,46,22,9][mn],fx=tx+er*.25*Math.sin(mt*9),fy=ty+er*.25*Math.cos(mt*7);let s='';
+ST.forEach((p,i)=>{const real=i<mn;s+=(real?'<line class="s1" stroke-dasharray="3 3" x1="'+p[0]+'" y1="'+p[1]+'" x2="'+tx+'" y2="'+ty+'"/>':'')+'<rect x="'+(p[0]-6)+'" y="'+(p[1]-6)+'" width="12" height="12" class="'+(real?'f2':'s1')+'"/>'});
+s+='<circle class="f1" cx="'+tx+'" cy="'+ty+'" r="4"/><circle class="s2" cx="'+fx+'" cy="'+fy+'" r="'+er+'"/><text class="t" x="6" y="182">Target broadcasts no position</text>';
+$('#ml').innerHTML=s;$('#mrd').innerHTML='Real stations: '+mn+'<br>Virtual stations: '+(4-mn)+(mn<3?' (fill in so the self-test still runs)':'')+'<br>Error circle: '+['','','wide','medium','tight'][mn]}
+[2,3,4].forEach(n=>{const b=document.createElement('button');b.textContent=n+' stations';b.setAttribute('aria-pressed',n==mn);b.onclick=()=>{mn=n;document.querySelectorAll('#mb button').forEach(x=>x.setAttribute('aria-pressed',x==b));mlat()};$('#mb').append(b)});
+mlat();if(!rm)setInterval(mlat,50);
+size();setMode('wfm');drawF();drawT(0);for(let i=0;i<110;i++)frame();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
