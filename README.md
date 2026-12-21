@@ -7,7 +7,7 @@ the **RTL-SDR V4** dongle family (RTL2832U + R828D or R828S, 28.8 MHz TCXO) — 
 FC2580), auto-identified the same way as the V4/V4L: no manual model selection needed.
 
 **Package:** `com.radiosport.ninegradio`  
-**Version:** 1.96
+**Version:** 1.97
 
 ---
 
@@ -99,8 +99,22 @@ of faces, three visible at a time) instead of rows of chips:
   turning or resting on a face that isn't the active one.
 - **Shutdown** and its timer sit in a matching red-edged power rail directly below the drum, kept to a single
   compact row (behaviour unchanged: *Now*, or a 0.5–3 hr timer that turns the button into *Cancel*). There is no
-  text under the button; while a timed shutdown is armed, a short live countdown (e.g. `in 4:32`) shows on the
-  right of the same row, and the status is empty otherwise.
+  text under the button; the status on the right of the same row (one line, shrinks to fit) shows the **battery
+  state** (see below), with the live countdown (e.g. `in 4:32`) beside the level while a timed shutdown is armed.
+- **Battery auto-shutdown** closes the app before it can run the phone flat. It only acts while the phone is *not*
+  on any power source, and it never triggers on a charger or powered OTG hub. Two rules:
+  - **Level:** at or below the chosen cut-off (default **5 %**; choices Off / 5 / 10 / 15 / 20 %).
+  - **Drain-rate look-ahead:** the guard times how fast the battery level is really stepping down (an SDR session with
+    the dongle powered from the phone can burn several % per 10 minutes) and, at 25 % or below, shuts down early if
+    the 2 % safety floor would be reached within 10 minutes. The measured rate needs two steps of history, never
+    trips on a healthy battery, and falls back quickly when the drain eases.
+
+  A short **20 second countdown** runs before the app closes (`OFF 0:20`, red); plugging in a charger or switching
+  the guard off cancels it. Status line: `BAT 63% 4h10` (level, and how long the app can keep running before the
+  cut-off at the measured drain), `LOW 9% 18m` (amber, within 5 % or 20 minutes of the cut-off), `⚡63%` while
+  charging, `BAT 63% (off)` when the guard is off. **Tap the status to change the cut-off.** The shutdown is the same
+  clean one as the Shutdown button. If the radio keeps running without the Main screen (service only), the service
+  has a backstop that stops it the same way and leaves a notification saying why.
 - **Haptics are always on**: a tick for every face that passes the slot and a firmer click when the
   drum locks (subject to your phone's own touch-feedback setting), mirrored by a visual pawl flick
   and bump.
@@ -1350,7 +1364,7 @@ cd 9GRadio
 ./gradlew installDebug
 
 # Build release APK (requires signing config)
-# Output: app/build/outputs/apk/release/9GRadio_v1.96_release.apk
+# Output: app/build/outputs/apk/release/9GRadio_v1.97_release.apk
 ./gradlew assembleRelease
 ```
 
@@ -1476,6 +1490,9 @@ cd 9GRadio
 │       │   │   └── reach/                  # Router port mapping, public-IP, directory + relay — ported from 9GSound
 │       │   ├── recording/
 │       │   │   └── IqRecorder.kt           # IQ to disk (raw/gz/f32)
+│       │   ├── power/
+│       │   │   ├── BatteryGuard.kt         # Battery auto-shutdown policy: level cut-off, drain-rate look-ahead, grace countdown, status line (pure Kotlin, unit-tested)
+│       │   │   └── BatteryMonitor.kt       # ACTION_BATTERY_CHANGED receiver + ticker that runs the guard; cut-off preference; Main-screen/service ownership flag
 │       │   ├── scanner/
 │       │   │   └── FrequencyScanner.kt     # Range + memory scan
 │       │   ├── update/
