@@ -7,7 +7,7 @@ the **RTL-SDR V4** dongle family (RTL2832U + R828D or R828S, 28.8 MHz TCXO) — 
 FC2580), auto-identified the same way as the V4/V4L: no manual model selection needed.
 
 **Package:** `com.radiosport.ninegradio`  
-**Version:** 1.97
+**Version:** 1.98
 
 ---
 
@@ -1364,7 +1364,7 @@ cd 9GRadio
 ./gradlew installDebug
 
 # Build release APK (requires signing config)
-# Output: app/build/outputs/apk/release/9GRadio_v1.97_release.apk
+# Output: app/build/outputs/apk/release/9GRadio_v1.98_release.apk
 ./gradlew assembleRelease
 ```
 
