@@ -133,6 +133,38 @@ same one keying up again after the previous transmission has clearly ended).
 
 </details>
 
+### Multi-VFO: several services, several dongles
+
+The receiver you tune on the main screen is the **main VFO**: dial, waterfall, every decoder, Rig Control. **Settings ▸ VFOs**
+adds **monitor VFOs** next to it: any number (up to 32) of extra channels, all mixed into one stereo output that plays
+alongside the main audio.
+
+- **One set of controls.** A VFO has no tuning or audio controls of its own. Pick it with the VFO chip on the main screen and
+  set frequency, mode, width, squelch, volume and the drawer's settings there; each VFO keeps its own copy, with its own
+  memory slots per mode, and keeps running with them in the background (noise blanker and reducer, audio AGC, audio squelch
+  and attenuator included). Gain, sample rate, ppm, bias-tee and direct sampling belong to the dongle.
+
+- **Where a VFO runs is decided for you.** A dongle captures about 2 MHz at once, so every VFO that fits in that window
+  shares one dongle. VFOs that do not fit run on another dongle, which is retuned automatically. The planner keeps every
+  VFO where it already runs for as long as it still fits (adding a VFO does not shuffle the others, and a dongle is only
+  retuned when it has to be), places priority VFOs first when there is not room for all, keeps channels clear of the
+  RTL-SDR's centre spike where it can, and says why when a VFO cannot run ("no receiver can cover it together with the
+  other VFOs", "outside the range an extra dongle can tune", "every receiver that could carry it is full", ...). A VFO can
+  also be pinned to one receiver.
+- **Receivers**: the main dongle (its VFOs ride along for free while the dial keeps them inside its capture; when you tune
+  away they move to another dongle if there is one), further **USB RTL-SDR dongles** (connected by themselves when plugged
+  in, or from the screen; plugging in a second dongle no longer takes over the main connection) and **rtl_tcp servers**.
+  Each extra receiver has its own sample rate, gain and ppm, remembered per dongle. A dead stream is restarted a few times
+  before the receiver is marked as failed.
+- **Modes**: NFM, AM, FM, WFM mono, USB, LSB, CW, CWR, DSB, FT8 and FT4; CW, FT8 and FT4 also decode to text (the decoder
+  always hears the audio ungated, so a signal is found in the noise, not behind the squelch). IQ-level decoders (ADS-B, AIS,
+  ACARS, digital voice, ...) stay on the VFO that has the main screen.
+- **VFO screen**: label, on / off, constant-power pan, mute, **solo**, **priority** (while a priority VFO is open the others
+  are ducked), scan list and dongle. A scan with the squelch off uses an automatic squelch.
+- **Cost**: each VFO is a mixer, a decimator and a demodulator on the receiver's stream, about 4-6 % of real time per VFO at 1 MS/s on a
+  desktop JVM; the screen and the Debug Panel's **MULTI-VFO** tile show each receiver's CPU load and whether its stream
+  arrives whole, and each VFO's placement and level. Two dongles need a powered USB hub.
+
 ### External Decoder Support (Simultaneous Decoding)
 9GRadio can act as an RTL-SDR front end for a full desktop decoder — DSD-FME, dsd-neo,
 SDRTrunk, or anything else that connects in over TCP for raw audio — **at the same time as**
@@ -921,7 +953,15 @@ display or RF settings from scratch. This includes the PPM correction (to 0.1 pp
   Spectrum pipeline, plus live DSP metrics and audio routing status
 - **Native (C++) vs Kotlin visibility**: the Debug Panel reports, per JNI library, whether it is
   loaded and running right now, and for every accelerated DSP kernel whether the C++ or the Kotlin
-  fallback implementation is actually executing (call counts and average time)
+  fallback implementation is actually executing (call counts and average time). FT8 and FT4 are listed
+  as `ft8_slot_decode` / `ft4_slot_decode` rows of `ninegradio_ftx` (slots decoded by C++ vs Kotlin, average
+  and slowest slot time, and that as a share of the 15 s / 7.5 s slot); the Morse (CW) decoder has no C++
+  implementation, so it is listed separately as a Kotlin-only decoder with its per-block cost and its share of real time
+- **FT8 / FT4 / CW decoder tiles**: one Debug Panel tile each, shown while that mode is selected. FT8 / FT4:
+  which engine decoded, slot decode time against the slot length, last slot (messages and age), audio level and
+  `feed()` cost on the DSP thread, and the three ways audio gets lost: overruns (decode too slow, slot dropped
+  unread), skipped slots (stream did not cover the slot) and clock stalls. CW: tracked pitch, speed, SNR, key state,
+  characters decoded, and the decoder's cost on the DSP thread
 - **Noise Reduction Performance tile**: live per-frame cost of the STFT noise reducer, real-time
   budget/headroom and CPU share, worst-case frame time, and an on-demand C++ vs Kotlin benchmark
 - **Update Check tile**: a brief report on the last "Check for new version" look: when it ran (also if it was skipped
@@ -1424,7 +1464,7 @@ cd 9GRadio
 │       │   │   ├── Demodulators.kt         # AM, FM, WFM, SSB (incl. the linear-gain FT8/FT4 path), CW, DSB, RAW
 │       │   │   ├── DigitalFrameFilter.kt   # Digital voice frame post-processing
 │       │   │   ├── DigitalVoiceDecoder.kt  # DMR/D-STAR/YSF/dPMR/NXDN decoder
-│       │   │   ├── CwDecoder.kt            # CW / CWR: Morse decoder (pitch + speed tracking)
+│       │   │   ├── CwDecoder.kt            # CW / CWR: Morse decoder (pitch + speed tracking; per-block cost for the Debug Panel)
 │       │   │   ├── FtxDecoder.kt           # FT8 / FT4: real-time wrapper (48 kHz audio in, UTC-aligned slots out)
 │       │   │   ├── FtxSlotDecoder.kt       # FT8 / FT4: WSJT-X-style slot decoder (sync search, multi-symbol LLRs, BP + OSD, multi-pass subtraction, SNR)
 │       │   │   ├── NativeFtx.kt                # FT8 / FT4: JNI wrapper for the native decoder (cpp/ftx/)
@@ -1529,6 +1569,18 @@ cd 9GRadio
 │       │   │   ├── SMeterView.kt           # Analog S-meter widget
 │       │   │   ├── SpectrumView.kt         # FFT spectrum display + Auto dB Range
 │       │   │   └── WaterfallView.kt        # Scrolling waterfall
+│       │   ├── vfo/                        # Multi-VFO (monitor VFOs on any number of receivers)
+│       │   │   ├── VfoModel.kt             # Vfo, its drawer settings, services, squelch modes, persistence format
+│       │   │   ├── VfoPlanner.kt           # Which receiver carries which VFO; where each extra dongle is tuned
+│       │   │   ├── VfoChannel.kt           # One VFO's DSP: mix, decimate, demodulate, squelch, CW / FT8 / FT4 decoders
+│       │   │   ├── SquelchPeakMeter.kt     # Reads a level squelch the way the main screen does
+│       │   │   ├── VfoSettings.kt          # App-wide drawer settings the monitor VFOs follow
+│       │   │   ├── VfoBank.kt              # Runs the channels of one receiver from its IQ stream
+│       │   │   ├── VfoMixer.kt             # Volume / pan / solo / priority mix of every VFO into one stereo stream
+│       │   │   ├── VfoHub.kt               # Receivers + VFOs + planner + mixer; what the service and the screen use
+│       │   │   ├── UsbReceivers.kt         # Further USB dongles: discovery, permission, hot-plug
+│       │   │   ├── AuxAudioOutput.kt       # The monitor VFOs' own AudioTrack; PrefsVfoStore
+│       │   │   └── VfoManagerActivity.kt   # The VFO screen
 │       │   └── usb/
 │       │       ├── RtlSdrDevice.kt         # USB driver + R828D (V4) / R828S (V4L) tuner
 │       │       └── RtlSdrService.kt        # Foreground service
