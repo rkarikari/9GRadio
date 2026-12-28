@@ -7,7 +7,7 @@ the **RTL-SDR V4** dongle family (RTL2832U + R828D or R828S, 28.8 MHz TCXO) — 
 FC2580), auto-identified the same way as the V4/V4L: no manual model selection needed.
 
 **Package:** `com.radiosport.ninegradio`  
-**Version:** 1.98
+**Version:** 1.99
 
 ---
 
@@ -161,6 +161,10 @@ alongside the main audio.
   ACARS, digital voice, ...) stay on the VFO that has the main screen.
 - **VFO screen**: label, on / off, constant-power pan, mute, **solo**, **priority** (while a priority VFO is open the others
   are ducked), scan list and dongle. A scan with the squelch off uses an automatic squelch.
+  In landscape split view the screen has two panes, each scrolling on its own: receivers and the main VFO on the left,
+  monitor VFOs on the right.
+- **Over 9G Control** a controller can switch between, add and manage the radio's VFOs (see
+  [VFOs from a controller](#vfos-from-a-controller)).
 - **Cost**: each VFO is a mixer, a decimator and a demodulator on the receiver's stream, about 4-6 % of real time per VFO at 1 MS/s on a
   desktop JVM; the screen and the Debug Panel's **MULTI-VFO** tile show each receiver's CPU load and whether its stream
   arrives whole, and each VFO's placement and level. Two dongles need a powered USB hub.
@@ -292,6 +296,32 @@ section label, dial/mode line, status + count row, fixed-column header, newest-f
 | **FT8** | 15 s UTC slots. Every message decoded after the slot ends (about a second later): UTC time, SNR (dB in 2500 Hz, WSJT-X convention), DT (s), audio Hz, message text, and — when the message carries a grid square and the receiver position is known — the distance. CQ calls, reports/grids and closing tokens (RR73/73) are colour-coded; the detail dialog adds RF frequency, From/To, grid, distance and bearing. Callsigns sent as hashes are resolved from earlier decodes. |
 | **FT4** | The same on 7.5 s slots. |
 | **CW / CWR** | Real-time Morse decoding with automatic pitch tracking (it finds and follows the tone, preferring the pitch you tuned to), automatic speed estimation (4–75 WPM, relearned when the sender changes) and word/character spacing. One table row per run of text between pauses; the newest row grows live. Tap a row for speed, tone, level and the full text. |
+
+#### MON — monitor the busiest band
+
+The **MON** button beside **MAP** on the FT8 and FT4 tabs checks your bands for activity and stays on the busiest one.
+Tap it again to stop.
+
+- **Activity** is the average number of decodes per receive cycle. Each band gets **2 cycles**; a band that was silent
+  when last checked gets **1**, and the second only if the first hears something.
+- **Every hour** it checks again and settles on the busiest band until the next check. If every band is silent it stays
+  on the last band it chose, or where you started.
+- **Day and night:** the sun's height at your position decides which of the selected bands are checked (the device clock
+  is used if there is no position). Around sunrise and sunset all selected bands are checked, as they are if none of
+  them suits the time of day.
+
+| Checked | Bands |
+|---|---|
+| Day only | 17, 15, 12, 10, 6, 4 m |
+| Night only | 160, 80, 60 m |
+| Day and night | 40, 30, 20, 2 m |
+
+- **Choose the bands** in **Settings → FT8 / FT4 Monitor → Bands to monitor** (default: 80, 40, 30, 20, 17, 15, 12 and
+  10 m). A band with no standard frequency for the mode, or one the receiver cannot tune, is left out.
+- A line on the tab shows the band being checked, or the band chosen and the minutes to the next check. The frequency
+  dial, spectrum and waterfall follow each hop.
+- MON stops, and says why, if you retune, change mode or VFO, or the receiver disconnects.
+- Run it on the device that holds the radio; it cannot be started from a 9G Control client.
 
 <details>
 <summary>Details</summary>
@@ -753,7 +783,7 @@ usual bottom-sheet drawer. Rotation never restarts the activity, so decoders, th
   Purple-Yellow, Viridis, Inferno, Magma, Turbo, Solar
 - **10 spectrum themes**: Classic, Futuristic, Amber, Grayscale, Purple, Solar, Neon, Ice,
   Midnight, Sakura
-- **FFT sizes**: 256 – 8192 points
+- **FFT sizes**: 256 – 65536 points
 - **FFT decimation**: Off / ÷2 / ÷4 / ÷8 / ÷16 / ÷32 / ÷64, narrowing the analysis bandwidth for
   a sharper, lower-noise view of narrowband signals
 - **Frame averaging**: Off / ×2 / ×4 / ×8 / ×16 / ×32 / ×64 (running N-frame linear-power average,
@@ -1044,13 +1074,29 @@ side of the world — as if the radio were in your hand. (In the app, find it un
 **What you can do from the controller**
 - Tune the radio, change mode and bandwidth, adjust gain and AGC, noise reduction and filters, squelch and other
   receiver settings — every ordinary control in the app drives the remote radio.
+- Switch between the radio's VFOs, and add, remove, mute or switch off its monitor VFOs.
 - Start and stop the radio's audio and recordings.
 - Use the specialist screens on the remote radio: the Channel Monitor, the APRS and ACARS monitors, satellite
   tracking and the decoder tabs.
 
+#### VFOs from a controller
+- **Switch:** tap the VFO chip for the next VFO that is on, or hold it to pick one. The normal tuning, mode and receiver
+  controls then act on that VFO.
+- **Manage:** **VFOs** (on the drawer's Settings tab) lists the radio's VFOs. Select one, add one (**+ VFO**, a copy of
+  what is on the radio's screen), mute, switch off or remove monitor VFOs.
+- **Listen:** monitor VFOs are mixed into the radio's audio stream. Where that stream is mono, their panning is lost.
+- **Not available remotely:** names, volume, pan, solo, priority, scan lists and extra receivers are set on the radio.
+
+#### Spectrum resolution and averaging
+The radio computes the spectrum, so a controller's **FFT size** and **Frame Avg** settings are applied on the radio, and
+the radio sends every FFT bin. Spectrum traffic is limited to about 400 KB/s (about 1.4 GB per hour at the limit):
+roughly 10 updates a second up to 16384 points, 6 at 32768 and 3 at 65536. On mobile data, a smaller FFT uses less.
+
+Both devices need version 1.99 or later for VFOs, remote frame averaging and full spectrum resolution.
+
 **What comes back to you**
 - The radio's live **spectrum and waterfall**, signal meters and settings, exactly as the radio sees them.
-- The radio's **sound**, playing on the controller.
+- The radio's **sound**, playing on the controller, including its monitor VFOs.
 - Everything the radio **decodes**: aircraft and ship positions, radio text, digital voice, APRS and ACARS messages
   and more, filled in on the controller's own tabs.
 - **Satellite pictures** (SSTV and weather-satellite images) as the radio receives them. A controller that joins in the
@@ -1126,7 +1172,7 @@ so don't put anything confidential in them.
 | Mode | What this device does |
 |---|---|
 | **Off** | Nothing. Not on the network, no chat. |
-| **Server** | This device holds the radio. Another 9GRadio can find it and — with its access code — **fully control it**: frequency, mode, sample rate, gain/AGC, bias-tee, noise blanker/reducer, IF bandwidth, direct sampling, PPM, squelch (carrier and audio), FFT size/decimation, and starting/stopping audio and IQ recording on the radio. It also streams its **spectrum/waterfall, meters, demodulated audio and decoded data** (RDS, AIS, ADS-B, ACARS, APRS, DMR/P25/D-STAR/YSF/NXDN/M17…) to the controller. |
+| **Server** | This device holds the radio. Another 9GRadio can find it and — with its access code — **fully control it**: frequency, mode, sample rate, gain/AGC, bias-tee, noise blanker/reducer, IF bandwidth, direct sampling, PPM, squelch (carrier and audio), FFT size/decimation/frame averaging, VFO selection and monitor VFOs, and starting/stopping audio and IQ recording on the radio. It also streams its **spectrum/waterfall, meters, demodulated audio and decoded data** (RDS, AIS, ADS-B, ACARS, APRS, DMR/P25/D-STAR/YSF/NXDN/M17…) to the controller. |
 | **Client** | This device controls another 9GRadio. Pick a radio in the list and connect: from then on **every ordinary control in the app drives the remote radio**, the spectrum, waterfall, S-meter, settings and **decoder tables (AIS, ADS-B, DMR, RDS…)** shown are the remote radio's, and its audio plays here. Your own settings are put back when you disconnect. |
 
 <details>
@@ -1404,7 +1450,7 @@ cd 9GRadio
 ./gradlew installDebug
 
 # Build release APK (requires signing config)
-# Output: app/build/outputs/apk/release/9GRadio_v1.98_release.apk
+# Output: app/build/outputs/apk/release/9GRadio_v1.99_release.apk
 ./gradlew assembleRelease
 ```
 
@@ -1456,6 +1502,7 @@ cd 9GRadio
 │       │   │   ├── AppDatabase.kt          # Room DB, entities, DAOs
 │       │   │   ├── FtxFrequencies.kt       # Standard FT8 / FT4 dial frequencies per band; nearest-frequency retune
 │       │   │   ├── FtxMapModel.kt          # FT8 / FT4 map model (stations by grid / callsign)
+│       │   │   ├── FtxBandMonitor.kt       # FT8 / FT4 MON: band choice, day / night, hourly check (pure Kotlin, unit-tested)
 │       │   │   └── Maidenhead.kt           # Maidenhead locator <-> lat/lon, distance and bearing
 │       │   ├── debug/
 │       │   │   └── DebugBus.kt             # Cross-stage pipeline health bus
@@ -1513,6 +1560,7 @@ cd 9GRadio
 │       │   │   ├── RigWire.kt              # Link frame format (HELLO/DATA/AUTH/SEALED)
 │       │   │   ├── RigProtocol.kt          # Mirrored settings, commands, validation, message builders
 │       │   │   ├── RigStateReconciler.kt   # Controller side: keeps the user's just-made edits from being undone by a stale radio reading
+│       │   │   ├── RemoteAudioMix.kt        # Radio side: mixes the monitor VFOs into the streamed audio
 │       │   │   ├── RigStreams.kt           # Spectrum quantiser + audio packer (16 kHz mono PCM, or 32 kHz interleaved stereo for WFM Stereo)
 │       │   │   ├── RigDataCodec.kt         # Decoded AIS/ADS-B/ACARS/APRS/RDS/voice events <-> wire JSON (batched)
 │       │   │   ├── RigDataSource.kt        # Radio side: forwards the DSP engine's decoder output to controllers
@@ -1542,6 +1590,7 @@ cd 9GRadio
 │       │   │   └── UpdatePrompt.kt          # The translucent swipe-away / tap-to-update pop-up on the main screen, with download progress bar
 │       │   ├── ui/
 │       │   │   ├── AprsActivity.kt          # APRS station list / packet log
+│       │   │   ├── RemoteVfoDialog.kt       # 9G Control client: the radio's VFO list
 │       │   │   ├── AdsbActivity.kt          # ADS-B live list, radar scope, map view
 │       │   │   ├── AcarsActivity.kt         # ACARS message log / channel filtering
 │       │   │   ├── MlatSettingsActivity.kt  # MLAT dashboard, config, self-test, station map
