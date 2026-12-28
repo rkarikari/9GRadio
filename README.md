@@ -66,8 +66,23 @@ source, at the same time).
 </details>
 
 ### Demodulation Modes
-`AM` · `FM` · `NFM` · `WFM` · `WFM Stereo` · `USB` · `LSB` · `CW` · `CWR` · `DSB` · `RAW IQ`  
-`APRS` · `SSTV` · `LRPT` · `FT8` · `FT4`
+
+**Analogue**  
+`AM` · `FM` · `NFM` · `WFM` · `WFM Stereo` · `USB` · `LSB` · `CW` · `CWR` · `DSB` · `SSTV`
+
+**Digital**
+
+| Type | Modes |
+|---|---|
+| Digital voice | `DMR` · `P25 Phase 1` · `D-STAR` · `YSF` · `NXDN` · `dPMR` |
+| Weak signal | `FT8` · `FT4` |
+| Data and tracking | `APRS` · `ADS-B` · `AIS` · `ACARS` |
+| Satellite images | `LRPT` |
+
+Digital voice runs on a 12.5 kHz NFM channel. `Dig` auto-detects the protocol and decodes all of the voice modes above;
+`DMR`, `P25`, `D-STAR` and `YSF` can also be selected directly.
+
+**Raw:** `RAW IQ`
 
 **Weak-signal / Morse decoding** rides these modes: `FT8` and `FT4` (USB signal path, 15 s / 7.5 s UTC slots, decoded
 messages in their own drawer tab) and `CW` / `CWR` (real-time Morse decoder with its own drawer tab) — see
@@ -75,11 +90,6 @@ messages in their own drawer tab) and `CW` / `CWR` (real-time Morse decoder with
 
 <details>
 <summary>Details</summary>
-
-**Digital voice** (12.5 kHz NFM channel, shared discriminator pipeline):  
-`DMR` · `D-STAR` · `YSF` · `dPMR` · `NXDN` · `P25 Phase 1` — all fully auto-detected and
-voice-decoded via `Dig` (auto-detect — tries all known sync words and reports back whichever
-protocol locks); `DMR`, `D-STAR`, and `YSF` additionally have their own dedicated tabs
 
 **Mode tab drum selector.** The Mode tab picks a demodulator with a rotating **drum** (a cylinder
 of faces, three visible at a time) instead of rows of chips:
